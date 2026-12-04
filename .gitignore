@@ -1,2 +1,9 @@
 .claude/
 ekranlar/
+
+# gizli bilgiler: asla gönderme
+token.txt
+*.txt
+*.env
+.env*
+*.enc
