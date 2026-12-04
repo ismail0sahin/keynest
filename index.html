@@ -1,0 +1,1321 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://api.github.com; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0b0f17">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="KeyNest">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>KeyNest</title>
+<style>
+:root{--bg:#f4f5f7;--surface:#fff;--surface2:#f0f1f4;--text:#111827;--muted:#6b7280;--border:#e5e7eb;--accent:#2563eb;--danger:#dc2626;--ok:#16a34a;--warn:#d97706;--radius:14px;--shadow:0 1px 2px rgba(0,0,0,.05),0 4px 16px rgba(0,0,0,.06);color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#0b0f17;--surface:#151a24;--surface2:#1d2330;--text:#e5e7eb;--muted:#9ca3af;--border:#262d3b;--accent:#3b82f6;--danger:#f87171;--ok:#4ade80;--warn:#fbbf24;--shadow:none}}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+.hidden{display:none!important}
+.ic{display:inline-flex;width:20px;height:20px;flex:none}.ic svg{width:100%;height:100%}
+button{font:inherit;color:inherit;cursor:pointer}
+input,textarea,select{font:inherit;font-size:16px;color:var(--text);background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:11px 12px;width:100%;outline:none}
+input[type=file]{padding:9px}
+textarea{resize:vertical;min-height:84px}
+input:focus,textarea:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;padding:12px 16px;font-weight:600;background:var(--surface2);min-height:46px}
+.btn.primary{background:var(--accent);color:#fff}
+.btn.danger{color:var(--danger)}
+.btn.block{width:100%}
+.btn:disabled{opacity:.6;cursor:default}
+.icon-btn{flex:none;border:0;background:transparent;width:42px;height:42px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted)}
+.icon-btn:hover,.icon-btn:active{background:var(--surface2);color:var(--text)}
+/* giriş ekranları */
+.auth-wrap{min-height:100dvh;display:grid;place-items:center;padding:24px 16px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:20px;box-shadow:var(--shadow)}
+.auth{width:100%;max-width:420px;padding:24px;display:flex;flex-direction:column;gap:14px}
+.auth-head{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;margin-bottom:4px}
+.logo{width:56px;height:56px;border-radius:16px;background:var(--accent);color:#fff;display:grid;place-items:center}.logo .ic{width:30px;height:30px}
+.auth h1{font-size:22px;margin:0}
+.sub{color:var(--muted);margin:0;font-size:14px}
+.field{display:flex;flex-direction:column;gap:6px}.field>span{font-size:13px;font-weight:600;color:var(--muted)}
+.hint{font-size:12.5px;color:var(--muted);margin:0}.hint a{color:var(--accent)}
+.check{display:flex;align-items:center;gap:10px;font-size:14px}.check input{width:20px;height:20px;accent-color:var(--accent);flex:none}
+.msg{margin:0;font-size:14px}.msg:empty{display:none}.msg.err{color:var(--danger)}.msg.info{color:var(--accent)}
+.link-btn{background:none;border:0;color:var(--muted);font-size:13px;text-decoration:underline;padding:6px;align-self:center}
+details{display:flex;flex-direction:column;gap:10px}details summary{cursor:pointer;color:var(--muted);font-size:13px;margin-bottom:8px}
+.choice{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px;border-radius:14px;border:1px solid var(--border);background:var(--surface2)}
+.choice>div{display:flex;flex-direction:column;gap:2px;min-width:0}.choice b{font-size:15px}.choice small{color:var(--muted);font-size:12.5px;line-height:1.35}
+.choice.rec{border-color:var(--accent)}
+/* ana ekran */
+.main{max-width:720px;margin:0 auto;padding:0 16px calc(100px + env(safe-area-inset-bottom))}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:calc(8px + env(safe-area-inset-top)) 0 8px;background:var(--bg)}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:19px}.brand>.ic{color:var(--accent);width:24px;height:24px}
+.status{display:inline-flex;align-items:center;gap:6px;border:0;background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:3px 10px 3px 8px;font-size:12px;font-weight:500;color:var(--muted);margin-left:4px}
+.sync-dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.sync-dot.ok{background:var(--ok)}.sync-dot.saving{background:var(--warn);animation:pulse 1s infinite}.sync-dot.pend{background:var(--warn)}.sync-dot.err{background:var(--danger)}
+@keyframes pulse{50%{opacity:.3}}
+.actions{display:flex;gap:2px}
+.banner{display:flex;align-items:center;gap:10px;background:color-mix(in srgb,var(--danger) 12%,var(--surface));border:1px solid color-mix(in srgb,var(--danger) 35%,transparent);border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:14px}
+.banner p{margin:0;flex:1}.banner .btn{min-height:38px;padding:8px 12px;flex:none}
+.searchbar{position:relative}.searchbar>.ic{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}.searchbar input{padding-left:42px;background:var(--surface)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:7px 14px;font-size:14px;font-weight:500;color:var(--muted)}.chip small{margin-left:5px;opacity:.75}
+.chip.on{background:var(--text);color:var(--bg);border-color:var(--text)}
+.list{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}.list:empty{display:none}
+.row{display:flex;align-items:center;gap:12px;padding:10px 6px 10px 12px;min-height:64px;cursor:pointer;border-bottom:1px solid var(--border)}.row:last-child{border-bottom:0}.row:hover{background:var(--surface2)}
+.avatar{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--c);background:color-mix(in srgb,var(--c) 15%,transparent)}
+.row-main{flex:1;min-width:0}
+.row-title{font-weight:600;display:flex;align-items:center;gap:6px}.row-title .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row-title .ic{width:14px;height:14px}
+.row-sub{color:var(--muted);font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row-sub:empty{display:none}
+.star-on{color:#f59e0b}.star-on svg{fill:currentColor}
+.empty{text-align:center;color:var(--muted);padding:56px 16px}.empty .ic{width:44px;height:44px;opacity:.5;margin-bottom:8px}
+.fab{position:fixed;right:max(20px,calc(50% - 340px));bottom:calc(22px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:18px;border:0;background:var(--accent);color:#fff;display:grid;place-items:center;box-shadow:0 8px 24px color-mix(in srgb,var(--accent) 45%,transparent);z-index:6}.fab .ic{width:26px;height:26px}
+/* alt panel */
+.overlay{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center}.overlay.open{display:flex;animation:fade .15s}
+.sheet{background:var(--surface);width:100%;max-width:560px;max-height:92dvh;overflow-y:auto;border-radius:20px 20px 0 0;padding-bottom:env(safe-area-inset-bottom);animation:up .2s ease-out;overscroll-behavior:contain}
+@media (min-width:700px){.overlay{align-items:center}.sheet{border-radius:20px;max-height:85dvh}}
+@keyframes up{from{transform:translateY(24px);opacity:.6}}@keyframes fade{from{opacity:0}}
+.sheet-head{position:sticky;top:0;background:var(--surface);display:flex;align-items:center;gap:6px;padding:8px 8px;border-bottom:1px solid var(--border);z-index:1}
+.sheet-head h2{flex:1;margin:0;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sheet-body{padding:16px;display:flex;flex-direction:column;gap:12px}
+.sheet-foot{position:sticky;bottom:0;background:var(--surface);display:flex;gap:10px;padding:12px 16px;border-top:1px solid var(--border)}.sheet-foot .btn{flex:1}
+.fv{background:var(--surface2);border-radius:12px;padding:10px 4px 6px 14px}
+.fv-label{font-size:12.5px;color:var(--muted);font-weight:600}
+.fv-row{display:flex;align-items:flex-start;gap:2px}.fv-val{flex:1;min-width:0;word-break:break-word;padding:8px 0 6px;font-size:16px}.fv-val.multi{white-space:pre-wrap}
+.mono{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;letter-spacing:.02em}
+.fv-btns{display:flex}
+.input-row{display:flex;gap:4px;align-items:center}.input-row input{flex:1;min-width:0}
+.meta{font-size:12.5px;color:var(--muted);text-align:center;margin:4px 0 0}
+.type-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.type-tile{display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:left;padding:14px;border-radius:14px;border:1px solid var(--border);background:var(--surface2)}.type-tile b{font-size:15px}.type-tile small{color:var(--muted);font-size:12.5px;line-height:1.35}
+.set-group{display:flex;flex-direction:column;gap:8px}.set-group h3{margin:6px 0 0;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.kv{display:flex;justify-content:space-between;gap:12px;font-size:14px}.kv span:last-child{color:var(--muted);text-align:right;word-break:break-all}
+.sheet-body.center{align-items:center;text-align:center}.auth>.sub{text-align:center}
+.pattern{width:min(270px,78vw);aspect-ratio:1;touch-action:none;user-select:none;-webkit-user-select:none;align-self:center;cursor:pointer}
+.pattern .pd{fill:var(--muted);opacity:.55;transition:fill .1s}.pattern .pd.on{fill:var(--accent);opacity:1}
+.pattern .pl{fill:none;stroke:var(--accent);stroke-width:6;stroke-linecap:round;stroke-linejoin:round;opacity:.65}
+.pattern.err .pd.on{fill:var(--danger)}.pattern.err .pl{stroke:var(--danger)}.pattern.busy{opacity:.5;pointer-events:none}
+.pin-input{text-align:center;font-size:24px;letter-spacing:.4em}
+.quick-form{display:flex;flex-direction:column;gap:12px}
+#toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,16px);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;font-weight:500;opacity:0;pointer-events:none;transition:.2s;z-index:50;max-width:calc(100% - 32px);text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}#toast.err{background:var(--danger);color:#fff}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+'use strict';
+/* ===== Sabitler ===== */
+const APP = 'KeyNest';
+const LS = { cfg: 'keynest.cfg', tok: 'keynest.tok', sync: 'keynest.sync', prefs: 'keynest.prefs', quick: 'keynest.quick' };
+const DEFAULT_REPO = 'keynest-vault', DEFAULT_PATH = 'vault.enc';
+const QMAX = 5, QDAYS = 7;        // hızlı açılış: hatalı deneme sınırı, ana parola tekrar süresi
+const QLABEL = { pattern: 'Desen', pin: 'PIN', bio: 'Biyometrik' };
+const ITER = 600000;              // PBKDF2-SHA256 iterasyon sayısı
+const MIN_PW = 10;
+const te = new TextEncoder(), td = new TextDecoder();
+
+const ICONS = {
+  x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  refresh: '<path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/>',
+  sliders: '<path d="M3 6h11M18 6h3M3 12h3M10 12h11M3 18h13M20 18h1"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+  copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>',
+  eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  eyeOff: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/>',
+  star: '<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/>',
+  trash: '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>',
+  edit: '<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M14 6l4 4"/>',
+  external: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+  key: '<circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.3-9.3M15.5 7.5l3 3M18 5l2 2"/>',
+  hash: '<path d="M5 9h14M5 15h14M10 3 8 21M16 3l-2 18"/>',
+  note: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>',
+  card: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>',
+  spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>',
+  download: '<path d="M12 4v12M6 10l6 6 6-6M4 20h16"/>',
+  upload: '<path d="M12 20V8M6 14l6-6 6 6M4 4h16"/>',
+  shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="m9 12 2 2 4-4"/>',
+  logout: '<path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l-5-5 5-5M5 12h11"/>',
+  cloud: '<path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.1 9.1 4.5 4.5 0 0 0 7 18z"/>',
+  device: '<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/>',
+  file: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/>',
+  merge: '<circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="12" r="2"/><path d="M6 7v10M6 9c0 3 4 3 10 3"/>',
+  unlink: '<path d="M9 15l-2 2a3 3 0 0 1-4-4l3-3a3 3 0 0 1 4 0M15 9l2-2a3 3 0 0 1 4 4l-3 3a3 3 0 0 1-4 0M4 4l16 16"/>',
+  grid: '<circle cx="5" cy="5" r="1.6"/><circle cx="12" cy="5" r="1.6"/><circle cx="19" cy="5" r="1.6"/><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/><circle cx="5" cy="19" r="1.6"/><circle cx="12" cy="19" r="1.6"/><circle cx="19" cy="19" r="1.6"/><path d="M5 5h7l7 7-7 7" stroke-width="1.2"/>',
+  pin: '<rect x="2" y="7" width="20" height="10" rx="2"/><path d="M7 12h.01M12 12h.01M17 12h.01" stroke-width="3"/>',
+  finger: '<path d="M12 11v3a8 8 0 0 1-1.5 4.7M8.5 13.5V11a3.5 3.5 0 0 1 7 0v1.5M5.5 15.5V11a6.5 6.5 0 0 1 11.6-4M18.5 10.5V13a12 12 0 0 1-.8 4.3M15.5 15.5a14 14 0 0 1-1 3.5"/>',
+};
+
+const TYPES = {
+  login: { label: 'Giriş', desc: 'Kullanıcı adı ve parola', icon: 'key', color: '#3b82f6', quick: 'password',
+    fields: [
+      { k: 'username', l: 'Kullanıcı adı / e-posta', copy: 1 },
+      { k: 'password', l: 'Parola', secret: 1, copy: 1, gen: 1, mono: 1 },
+      { k: 'url', l: 'Web sitesi', url: 1, im: 'url' },
+      { k: 'notes', l: 'Not', multi: 1 },
+    ],
+    sub: i => i.f.username || i.f.url || '' },
+  code: { label: 'Kod', desc: 'PIN, lisans anahtarı, kurtarma kodu', icon: 'hash', color: '#8b5cf6', quick: 'code',
+    fields: [
+      { k: 'code', l: 'Kod', secret: 1, copy: 1, mono: 1 },
+      { k: 'notes', l: 'Not', multi: 1 },
+    ],
+    sub: i => i.f.code ? '•'.repeat(Math.min(i.f.code.length, 8)) : '' },
+  note: { label: 'Not', desc: 'Serbest metin, gizli notlar', icon: 'note', color: '#f59e0b',
+    fields: [ { k: 'body', l: 'İçerik', multi: 1, big: 1, copy: 1 } ],
+    sub: i => (i.f.body || '').split('\n')[0] },
+  card: { label: 'Kart', desc: 'Banka / kredi kartı bilgileri', icon: 'card', color: '#10b981', quick: 'number',
+    fields: [
+      { k: 'holder', l: 'Kart sahibi', copy: 1 },
+      { k: 'number', l: 'Kart numarası', secret: 1, copy: 1, mono: 1, im: 'numeric' },
+      { k: 'expiry', l: 'Son kullanma (AA/YY)', im: 'numeric' },
+      { k: 'cvv', l: 'CVV', secret: 1, copy: 1, mono: 1, im: 'numeric' },
+      { k: 'pin', l: 'PIN', secret: 1, copy: 1, mono: 1, im: 'numeric' },
+      { k: 'notes', l: 'Not', multi: 1 },
+    ],
+    sub: i => i.f.number ? '•••• ' + i.f.number.replace(/\s/g, '').slice(-4) : '' },
+};
+
+/* ===== Durum =====
+   cfg  : { mode: 'local' | 'github', gh: { owner, repo, path } | null }   (localStorage)
+   sync : { sha, pending }  — GitHub'daki son bilinen sürüm, gönderilmeyi bekleyen değişiklik var mı
+   Kasanın kendisi her zaman yerelde (IndexedDB 'vault') şifreli durur. */
+const S = { cfg: null, token: null, key: null, salt: null, iter: ITER, lastText: null, textRev: 0, vault: null,
+  filter: 'all', q: '', syncing: false, syncAgain: false, needPw: false, remote: null,
+  lastAct: Date.now(), lastPull: 0, ui: null };
+const loadJSON = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const prefs = Object.assign({ lockMin: 5 }, loadJSON(LS.prefs, {}));
+const getCfg = () => loadJSON(LS.cfg, null);
+const setCfg = c => { S.cfg = c; localStorage.setItem(LS.cfg, JSON.stringify(c)); };
+const isGh = () => S.cfg?.mode === 'github' && !!S.cfg.gh;
+const getSync = () => loadJSON(LS.sync, { sha: null, pending: false });
+const setSyncState = patch => { const s = { ...getSync(), ...patch }; localStorage.setItem(LS.sync, JSON.stringify(s)); return s; };
+
+/* ===== Yardımcılar ===== */
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  if (props) for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'text') el.textContent = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k in el && typeof v !== 'string') el[k] = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  return el;
+}
+function icon(n, cls) {
+  const s = document.createElement('span');
+  s.className = 'ic' + (cls ? ' ' + cls : '');
+  s.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
+  return s;
+}
+const app = document.getElementById('app');
+const mount = (...kids) => app.replaceChildren(...kids);
+let toastT;
+function toast(msg, err) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'show' + (err ? ' err' : '');
+  clearTimeout(toastT); toastT = setTimeout(() => t.className = '', err ? 5000 : 2000);
+}
+async function busy(btn, label, fn) {
+  const old = [...btn.childNodes]; btn.disabled = true; btn.textContent = label;
+  try { return await fn(); } finally { btn.disabled = false; btn.replaceChildren(...old); }
+}
+async function copy(text, label) {
+  try { await navigator.clipboard.writeText(text); }
+  catch {
+    const ta = h('textarea', { style: 'position:fixed;opacity:0' }); ta.value = text;
+    document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove();
+  }
+  toast(`${label} kopyalandı`);
+}
+const fmtDate = ts => new Date(ts).toLocaleString('tr-TR', { dateStyle: 'medium', timeStyle: 'short' });
+const newId = () => [...rnd(12)].map(b => b.toString(16).padStart(2, '0')).join('');
+const liveOf = v => v.items.filter(i => !i.deleted);
+const live = () => liveOf(S.vault);
+const findItem = id => S.vault.items.find(i => i.id === id && !i.deleted);
+const quiet = () => Object.assign(new Error(''), { quiet: true });
+const field = (label, el) => h('label', { class: 'field' }, h('span', { text: label }), el);
+const pwInput = (ac = 'current-password', p = {}) => h('input', { type: 'password', autocomplete: ac, required: true, ...p });
+
+/* ===== Kripto: PBKDF2-SHA256 -> AES-256-GCM ===== */
+function toB64(buf) {
+  const b = new Uint8Array(buf); let s = '';
+  for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+function fromB64(s) {
+  const bin = atob(s.replace(/\s/g, '')); const b = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
+  return b;
+}
+const rnd = n => crypto.getRandomValues(new Uint8Array(n));
+async function deriveKey(pw, salt, iter) {
+  const base = await crypto.subtle.importKey('raw', te.encode(pw), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: iter, hash: 'SHA-256' }, base,
+    { name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);   // hızlı açılış için sarmalanabilir
+}
+async function sealWith(key, salt, iter, obj) {
+  const iv = rnd(12);
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, te.encode(JSON.stringify(obj)));
+  return JSON.stringify({ v: 1, kdf: 'PBKDF2-SHA256', iter, salt: toB64(salt), iv: toB64(iv), ct: toB64(ct) });
+}
+function parseSealed(text) {
+  let o; try { o = JSON.parse(text); } catch { o = null; }
+  if (!o || o.v !== 1 || !o.salt || !o.iv || !o.ct || !o.iter) throw new Error('Kasa dosyası bozuk ya da tanınmıyor.');
+  return { ...o, saltB64: o.salt, salt: fromB64(o.salt) };
+}
+async function decryptSealed(text, key) {
+  const o = parseSealed(text); let pt;
+  try { pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(o.iv) }, key, fromB64(o.ct)); }
+  catch { throw Object.assign(new Error('Parola hatalı.'), { badpw: true }); }
+  const v = JSON.parse(td.decode(pt));
+  return v;
+}
+const sameKeyAs = o => o.saltB64 === toB64(S.salt) && o.iter === S.iter;
+/* Bir şifreli metni açar: aynı anahtarla şifrelenmişse mevcut anahtarla, değilse verilen parolayla. */
+async function openForeign(text, pw) {
+  const o = parseSealed(text);
+  if (S.key && sameKeyAs(o)) return decryptSealed(text, S.key);
+  if (pw == null) throw Object.assign(new Error('Bu kasa farklı bir ana parolayla şifrelenmiş.'), { needPw: true });
+  return decryptSealed(text, await deriveKey(pw, o.salt, o.iter));
+}
+const storeToken = async () => localStorage.setItem(LS.tok, await sealWith(S.key, S.salt, S.iter, { t: S.token }));
+async function loadToken() {
+  const tok = localStorage.getItem(LS.tok);
+  S.token = null;
+  if (tok) try { S.token = (await decryptSealed(tok, S.key)).t; } catch { /* yeniden bağlanmak gerekir */ }
+}
+
+/* ===== Kasa birleştirme ===== */
+function merge(local, other) {
+  const m = new Map(other.items.map(i => [i.id, i])); let localWins = false;
+  for (const it of local.items) { const r = m.get(it.id); if (!r || it.updated > r.updated) { m.set(it.id, it); localWins = true; } }
+  return { vault: { v: 1, items: [...m.values()], updated: Math.max(local.updated, other.updated) }, localWins };
+}
+/* target'ı esas alır; other'da olup target'ta olmayan kayıtlar silindi olarak işaretlenir (diğer cihazlarda da silinsin diye). */
+function replaceWith(target, other) {
+  const ids = new Set(target.items.map(i => i.id)), now = Date.now();
+  return { v: 1, updated: now, items: [...target.items,
+    ...other.items.filter(i => !i.deleted && !ids.has(i.id)).map(i => ({ id: i.id, deleted: true, updated: now }))] };
+}
+
+/* ===== Yerel depolama (IndexedDB) ===== */
+function idb(mode, fn) {
+  return new Promise((res, rej) => {
+    const o = indexedDB.open('keynest', 1);
+    o.onupgradeneeded = () => o.result.createObjectStore('kv');
+    o.onerror = () => rej(o.error);
+    o.onsuccess = () => {
+      const db = o.result, tx = db.transaction('kv', mode), r = fn(tx.objectStore('kv'));
+      tx.oncomplete = () => { db.close(); res(r && r.result); };
+      tx.onerror = () => { db.close(); rej(tx.error); };
+    };
+  });
+}
+const idbGet = k => idb('readonly', s => s.get(k));
+const idbPut = (k, v) => idb('readwrite', s => s.put(v, k));
+const idbDel = k => idb('readwrite', s => s.delete(k));
+const loadLocal = () => idbGet('vault');
+let writeChain = Promise.resolve();
+/* Yerel yazımlar sırayla yapılır; her yazım o anki en güncel kasayı mühürler. */
+function writeLocal() {
+  const doWrite = async () => {
+    const text = await sealWith(S.key, S.salt, S.iter, S.vault);
+    await idbPut('vault', text); S.lastText = text; S.textRev++;
+  };
+  writeChain = writeChain.then(doWrite, doWrite);
+  return writeChain;
+}
+async function save() {
+  S.vault.updated = Date.now();
+  try { await writeLocal(); }
+  catch (e) { toast('Bu cihaza kaydedilemedi: ' + e.message, true); return; }
+  if (isGh()) { setSyncState({ pending: true }); syncNow(false); } else setStatus('local');
+}
+
+/* ===== GitHub ===== */
+async function gh(path, opt = {}) {
+  if (!S.token) throw new Error("GitHub token'ı bulunamadı. Ayarlar → Depolama'dan yeniden bağlanın.");
+  const g = S.cfg.gh;
+  const url = `https://api.github.com/repos/${encodeURIComponent(g.owner)}/${encodeURIComponent(g.repo)}${path}`;
+  const headers = { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', Authorization: 'Bearer ' + S.token };
+  if (opt.body) headers['Content-Type'] = 'application/json';
+  try { return await fetch(url, { ...opt, headers, cache: 'no-store' }); }
+  catch { throw Object.assign(new Error('Çevrimdışı. Değişiklikler bu cihazda saklandı, bağlantı gelince gönderilecek.'), { offline: true }); }
+}
+const filePath = () => '/contents/' + S.cfg.gh.path.split('/').map(encodeURIComponent).join('/');
+function ghError(r) {
+  if (r.status === 401) return new Error("GitHub token'ı geçersiz ya da süresi dolmuş.");
+  if (r.status === 403) return new Error("Token'ın bu repoya yazma izni yok (Contents: Read and write gerekli).");
+  return new Error('GitHub hatası: ' + r.status);
+}
+async function pull() {
+  const r = await gh(filePath());
+  if (r.status === 404) {
+    const rr = await gh('');
+    if (!rr.ok) throw rr.status === 401 ? ghError(rr) : new Error("Repo bulunamadı ya da token'ın bu repoya erişimi yok.");
+    return null;
+  }
+  if (!r.ok) throw ghError(r);
+  const j = await r.json();
+  if (j.encoding !== 'base64' || !j.content) throw new Error('Kasa dosyası okunamadı (çok büyük olabilir).');
+  return { sha: j.sha, text: td.decode(fromB64(j.content)) };
+}
+async function push(text, sha) {
+  const body = { message: `${APP} güncellendi`, content: btoa(text) };
+  if (sha) body.sha = sha;
+  const r = await gh(filePath(), { method: 'PUT', body: JSON.stringify(body) });
+  if (r.status === 409 || r.status === 422) throw Object.assign(new Error('GitHub\'daki kasa bu arada değişti.'), { conflict: true });
+  if (!r.ok) throw ghError(r);
+  return (await r.json()).content.sha;
+}
+async function ghDelete(sha) {
+  const r = await gh(filePath(), { method: 'DELETE', body: JSON.stringify({ message: `${APP} kasası kaldırıldı`, sha }) });
+  if (!r.ok && r.status !== 404) throw ghError(r);
+}
+
+/* Eşitleme: GitHub'daki sürümü çek, gerekirse birleştir, bekleyen değişiklik varsa gönder. */
+async function syncNow(manual) {
+  if (!S.key || !isGh()) return;
+  if (S.needPw) { setStatus('needpw'); if (manual) openAdopt(); return; }
+  if (S.syncing) { S.syncAgain = true; return; }
+  S.syncing = true; setStatus('saving');
+  try {
+    await writeChain;
+    for (let i = 0; i < 4; i++) {
+      const remote = await pull();
+      if (!remote) setSyncState({ sha: null, pending: true });
+      else if (remote.sha !== getSync().sha) {
+        const o = parseSealed(remote.text);
+        if (!sameKeyAs(o)) {        // başka cihazda ana parola değişmiş
+          S.needPw = true; S.remote = remote; showBanner(); setStatus('needpw'); return;
+        }
+        const { vault, localWins } = merge(S.vault, await decryptSealed(remote.text, S.key));
+        S.vault = vault; await writeLocal(); renderList();
+        setSyncState({ sha: remote.sha, pending: getSync().pending || localWins });
+      }
+      if (!getSync().pending) break;
+      const rev = S.textRev, text = S.lastText;
+      try { const sha = await push(text, getSync().sha); setSyncState({ sha, pending: S.textRev !== rev }); }
+      catch (e) { if (!e.conflict) throw e; continue; }
+      if (!getSync().pending) break;
+    }
+    S.lastPull = Date.now();
+    setStatus(getSync().pending ? 'pending' : 'ok');
+    if (manual) toast('Eşitlendi');
+  } catch (e) {
+    setStatus(e.offline ? 'offline' : 'err', e.message);
+    if (manual) toast(e.message, true);
+  } finally {
+    S.syncing = false;
+    if (S.syncAgain) { S.syncAgain = false; syncNow(false); }
+  }
+}
+/* Başka cihazda değişen ana parolayı bu cihaza uygula: GitHub'daki kasayı aç, birleştir, yeni anahtarı benimse. */
+async function adoptRemote(pw) {
+  const r = S.remote, o = parseSealed(r.text);
+  const key = await deriveKey(pw, o.salt, o.iter);
+  const rv = await decryptSealed(r.text, key);
+  const { vault, localWins } = merge(S.vault, rv);
+  Object.assign(S, { vault, key, salt: o.salt, iter: o.iter, needPw: false, remote: null });
+  await writeLocal(); await storeToken(); await removeQuick();
+  setSyncState({ sha: r.sha, pending: localWins });
+  hideBanner(); renderList(); syncNow(false);
+}
+
+const STATUS = {
+  local: ['', 'Yerel'], ok: ['ok', 'Eşitlendi'], saving: ['saving', 'Eşitleniyor…'], pending: ['pend', 'Bekliyor'],
+  offline: ['pend', 'Çevrimdışı'], err: ['err', 'Hata'], needpw: ['err', 'Parola gerekli'],
+};
+const STATUS_TIP = {
+  local: 'Kasa yalnızca bu cihazda', ok: "GitHub ile eşitlendi", saving: 'Eşitleniyor…',
+  pending: 'Değişiklikler gönderilmeyi bekliyor', offline: 'Çevrimdışı: değişiklikler bu cihazda saklanıyor',
+  err: 'Eşitlenemedi', needpw: "GitHub'daki kasa farklı bir parolayla şifrelenmiş",
+};
+function setStatus(state, title) {
+  if (!S.ui) return;
+  S.state = state;
+  const [cls, label] = STATUS[state];
+  S.ui.dot.className = 'sync-dot ' + cls; S.ui.label.textContent = label;
+  S.ui.status.title = title || STATUS_TIP[state];
+}
+function showBanner() { S.ui?.banner.classList.remove('hidden'); }
+function hideBanner() { S.ui?.banner.classList.add('hidden'); }
+
+/* ===== Hızlı açılış (desen / PIN / biyometrik) =====
+   Kasa anahtarı iki kat sarmalanır:
+   1) desen/PIN'den (PBKDF2) ya da biyometrik doğrulamadan (WebAuthn PRF) türeyen anahtarla,
+   2) IndexedDB'de duran, tarayıcıdan dışarı aktarılamayan cihaz anahtarıyla. */
+const getQuick = () => loadJSON(LS.quick, null);
+const saveQuick = q => localStorage.setItem(LS.quick, JSON.stringify(q));
+const quickExpired = q => Date.now() - q.since > QDAYS * 864e5;
+const fatal = msg => Object.assign(new Error(msg), { fatal: true });
+async function removeQuick() { localStorage.removeItem(LS.quick); try { await idbDel('device'); } catch { /* yok */ } }
+
+const bioAvailable = () => window.isSecureContext && window.PublicKeyCredential?.isUserVerifyingPlatformAuthenticatorAvailable
+  ? PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(() => false) : Promise.resolve(false);
+const NO_PRF = 'Bu cihaz ya da tarayıcı biyometrik anahtar korumayı (WebAuthn PRF) desteklemiyor. Desen veya PIN kullanın.';
+async function bioKey(prfOut) {
+  const base = await crypto.subtle.importKey('raw', prfOut, 'HKDF', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(32), info: te.encode('keynest-quick-v1') },
+    base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function bioEval(credId, prfSalt) {
+  const cred = await navigator.credentials.get({ publicKey: { challenge: rnd(32), timeout: 60000, userVerification: 'required',
+    allowCredentials: [{ type: 'public-key', id: credId }], extensions: { prf: { eval: { first: prfSalt } } } } });
+  const out = cred.getClientExtensionResults().prf?.results?.first;
+  if (!out) throw new Error(NO_PRF);
+  return out;
+}
+async function bioCreate() {
+  const prfSalt = rnd(32);
+  const cred = await navigator.credentials.create({ publicKey: {
+    rp: { name: APP }, user: { id: rnd(16), name: 'keynest', displayName: APP }, challenge: rnd(32), timeout: 60000,
+    pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+    authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' },
+    extensions: { prf: { eval: { first: prfSalt } } } } });
+  const ext = cred.getClientExtensionResults().prf;
+  if (!ext || ext.enabled === false) throw new Error(NO_PRF);
+  const credId = new Uint8Array(cred.rawId);
+  return { credId, prfSalt, out: ext.results?.first || await bioEval(credId, prfSalt) };
+}
+
+async function setupQuick(method, innerKey, extra) {
+  await removeQuick();
+  const dk = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  await idbPut('device', dk);
+  const raw = await crypto.subtle.exportKey('raw', S.key), iv1 = rnd(12), iv2 = rnd(12);
+  const inner = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv1 }, innerKey, raw);
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv2 }, dk, inner);
+  saveQuick({ v: 1, method, iv1: toB64(iv1), iv2: toB64(iv2), ct: toB64(ct), vsalt: toB64(S.salt), viter: S.iter,
+    fails: 0, since: Date.now(), ...extra });
+}
+
+async function openQuick(getKey) {
+  const q = getQuick(); if (!q) throw fatal('Hızlı açılış kapalı.');
+  const local = await loadLocal();
+  if (!local) throw fatal('Bu cihazda kasa bulunamadı.');
+  const lo = parseSealed(local);
+  if (lo.saltB64 !== q.vsalt || lo.iter !== q.viter) { await removeQuick(); throw fatal('Ana parola değişmiş. Ana parolayla giriş yapın.'); }
+  const dk = await idbGet('device').catch(() => null);
+  if (!dk) { await removeQuick(); throw fatal('Hızlı açılış verisi bulunamadı. Ana parolayla giriş yapın.'); }
+  const inner = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(q.iv2) }, dk, fromB64(q.ct));
+  const ik = await getKey(q);
+  let raw;
+  try { raw = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(q.iv1) }, ik, inner); }
+  catch {
+    q.fails = (q.fails || 0) + 1;
+    if (q.fails >= QMAX) { await removeQuick(); throw fatal('Çok fazla hatalı deneme. Hızlı açılış kapatıldı; ana parolayla giriş yapın.'); }
+    saveQuick(q);
+    throw new Error(`Hatalı ${{ pattern: 'desen', pin: 'PIN', bio: 'doğrulama' }[q.method]}. Kalan deneme: ${QMAX - q.fails}`);
+  }
+  const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', true, ['encrypt', 'decrypt']);
+  const vault = await decryptSealed(local, key);
+  Object.assign(S, { key, salt: lo.salt, iter: lo.iter, vault, lastText: local });
+  if (isGh()) await loadToken();
+  q.fails = 0; saveQuick(q);
+}
+
+/* 3×3 desen çizim alanı */
+function patternPad(onDone) {
+  const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 300 300'); svg.setAttribute('class', 'pattern');
+  svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'Desen alanı');
+  const pts = [...Array(9)].map((_, i) => ({ x: 50 + (i % 3) * 100, y: 50 + Math.floor(i / 3) * 100 }));
+  const line = document.createElementNS(NS, 'polyline'); line.setAttribute('class', 'pl');
+  const dots = pts.map(p => {
+    const c = document.createElementNS(NS, 'circle');
+    c.setAttribute('cx', p.x); c.setAttribute('cy', p.y); c.setAttribute('r', 10); c.setAttribute('class', 'pd'); return c;
+  });
+  svg.append(line, ...dots);
+  let seq = [], active = false, cur = null;
+  const local = e => { const r = svg.getBoundingClientRect(); return { x: (e.clientX - r.left) * 300 / r.width, y: (e.clientY - r.top) * 300 / r.height }; };
+  const draw = () => {
+    line.setAttribute('points', [...seq.map(i => `${pts[i].x},${pts[i].y}`), ...(active && cur && seq.length ? [`${cur.x},${cur.y}`] : [])].join(' '));
+    dots.forEach((d, i) => d.classList.toggle('on', seq.includes(i)));
+  };
+  const hit = p => {
+    const i = pts.findIndex(q => Math.hypot(q.x - p.x, q.y - p.y) < 36);
+    if (i < 0 || seq.includes(i)) return;
+    if (seq.length) {             // aradaki noktayı atlamadan ekle (Android davranışı)
+      const a = seq[seq.length - 1];
+      if ((a % 3 + i % 3) % 2 === 0 && (Math.floor(a / 3) + Math.floor(i / 3)) % 2 === 0 && !seq.includes((a + i) / 2)) seq.push((a + i) / 2);
+    }
+    seq.push(i);
+    if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(8);
+  };
+  svg.addEventListener('pointerdown', e => {
+    if (svg.classList.contains('busy')) return;
+    try { svg.setPointerCapture(e.pointerId); } catch { /* sentetik olay */ }
+    svg.classList.remove('err');
+    seq = []; active = true; cur = local(e); hit(cur); draw();
+  });
+  svg.addEventListener('pointermove', e => { if (active) { cur = local(e); hit(cur); draw(); } });
+  const end = () => { if (!active) return; active = false; draw(); if (seq.length) onDone(seq.join('')); };
+  svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
+  return {
+    el: svg,
+    reset() { seq = []; draw(); svg.classList.remove('err'); },
+    error() { svg.classList.add('err'); setTimeout(() => { if (!active) { seq = []; draw(); svg.classList.remove('err'); } }, 900); },
+    busy(b) { svg.classList.toggle('busy', b); },
+  };
+}
+
+/* ===== Alt panel (sheet) ===== */
+const sheet = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true' });
+const overlay = h('div', { class: 'overlay', onclick: e => { if (e.target === overlay) closeSheet(); } }, sheet);
+document.body.append(overlay);
+let sheetOpen = false;
+function openSheet(...kids) {
+  sheet.replaceChildren(...kids); sheet.scrollTop = 0;
+  if (!sheetOpen) { sheetOpen = true; overlay.classList.add('open'); history.pushState({ sheet: 1 }, ''); }
+}
+function closeSheet() { if (sheetOpen) history.back(); }
+function hideSheet() { sheetOpen = false; overlay.classList.remove('open'); sheet.replaceChildren(); }
+addEventListener('popstate', () => { if (sheetOpen) hideSheet(); });
+addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+const sheetHead = (title, ...actions) => h('div', { class: 'sheet-head' },
+  h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Kapat', onclick: closeSheet }, icon('x')),
+  h('h2', { text: title }), h('div', { class: 'actions' }, actions));
+
+/* ===== Ortak parçalar ===== */
+const authHead = (title, sub) => h('div', { class: 'auth-head' }, h('div', { class: 'logo' }, icon('shield')), h('h1', { text: title }),
+  sub ? h('p', { class: 'sub', text: sub }) : null);
+const authScreen = (tag, props, ...kids) => mount(h('main', { class: 'auth-wrap' }, h(tag, { class: 'card auth', ...props }, ...kids)));
+const choice = (ic, title, desc, onclick, rec) => h('button', { class: 'choice' + (rec ? ' rec' : ''), type: 'button', onclick },
+  h('span', { class: 'avatar', style: '--c:var(--accent)' }, icon(ic)), h('div', null, h('b', { text: title }), h('small', { text: desc })));
+const repoLabel = () => isGh() ? `${S.cfg.gh.owner}/${S.cfg.gh.repo}` : 'Yalnızca bu cihazda';
+
+/* GitHub bağlantı alanları */
+function ghFields() {
+  const inp = p => h('input', { autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false', ...p });
+  const owner = inp({ placeholder: 'GitHub kullanıcı adınız', required: true });
+  const repo = inp({ value: DEFAULT_REPO, required: true });
+  const path = inp({ value: DEFAULT_PATH });
+  const token = inp({ type: 'password', placeholder: 'github_pat_…', required: true });
+  return {
+    els: [
+      field('GitHub kullanıcı adı', owner),
+      field('Private repo adı', repo),
+      field('GitHub token', token),
+      h('p', { class: 'hint' }, 'Fine-grained token: yalnızca bu repoyu seçin, ', h('b', { text: 'Contents: Read and write' }), ' izni verin. ',
+        h('a', { href: 'https://github.com/settings/personal-access-tokens/new', target: '_blank', rel: 'noopener noreferrer', text: 'Token oluştur ↗' })),
+      h('details', null, h('summary', { text: 'Gelişmiş' }), field('Dosya yolu', path)),
+    ],
+    read() {
+      const g = { owner: owner.value.trim(), repo: repo.value.trim(), path: (path.value.trim() || DEFAULT_PATH).replace(/^\/+/, '') };
+      if (!/^[A-Za-z0-9-]+$/.test(g.owner)) throw new Error('GitHub kullanıcı adı geçersiz.');
+      if (!/^[A-Za-z0-9._-]+$/.test(g.repo)) throw new Error('Repo adı geçersiz.');
+      return { gh: g, token: token.value.trim() };
+    },
+  };
+}
+const fileInput = () => h('input', { type: 'file', accept: '.enc,.json,application/octet-stream,application/json' });
+async function readFileInput(inp) {
+  const f = inp.files[0]; if (!f) throw new Error('Bir dosya seçin.');
+  if (f.size > 20 * 1024 * 1024) throw new Error('Dosya çok büyük.');
+  const text = await f.text(); parseSealed(text); return text;
+}
+
+/* ===== Ekran: ilk açılış ===== */
+function renderWelcome() {
+  authScreen('div', null, authHead(APP, 'Şifreli kişisel kasanız. Kayıtlar bu cihazda şifrelenir; isterseniz GitHub ile eşitlenir.'),
+    choice('device', 'Yeni kasa oluştur', 'Bu cihazda, internetsiz çalışan yeni bir kasa. GitHub\'ı sonra da bağlayabilirsiniz.', renderCreate, true),
+    choice('cloud', "GitHub'daki kasama bağlan", 'Başka cihazda oluşturduğunuz kasayı bu cihaza alın ve eşitleyin.', renderConnectFirst),
+    choice('file', 'Dosyadan içe aktar', '.enc yedek dosyasındaki kasayı bu cihaza yükleyin.', renderImportFirst));
+}
+
+function renderCreate() {
+  const pw = pwInput('new-password'), pw2 = pwInput('new-password');
+  const msg = h('p', { class: 'msg err' }), btn = h('button', { class: 'btn primary block', type: 'submit' }, 'Kasayı oluştur');
+  authScreen('form', { onsubmit: async e => {
+    e.preventDefault(); msg.textContent = '';
+    if (pw.value.length < MIN_PW) return msg.textContent = `Ana parola en az ${MIN_PW} karakter olmalı.`;
+    if (pw.value !== pw2.value) return msg.textContent = 'Parolalar eşleşmiyor.';
+    try {
+      await busy(btn, 'Oluşturuluyor…', async () => {
+        const salt = rnd(16);
+        Object.assign(S, { key: await deriveKey(pw.value, salt, ITER), salt, iter: ITER, vault: { v: 1, items: [], updated: Date.now() } });
+        await writeLocal();
+        setCfg({ mode: 'local', gh: null }); setSyncState({ sha: null, pending: false });
+      });
+      enterVault(); toast('Kasa oluşturuldu');
+    } catch (err) { msg.textContent = err.message; }
+  } },
+    authHead('Yeni kasa', 'Kasa bu cihazda saklanır ve internetsiz çalışır.'),
+    field('Ana parola', pw), field('Ana parola (tekrar)', pw2),
+    h('p', { class: 'hint', text: 'Ana parola unutulursa kayıtlar kurtarılamaz. Uzun ve size özel bir cümle seçin.' }),
+    msg, btn, h('button', { class: 'link-btn', type: 'button', text: 'Geri', onclick: renderWelcome }));
+  pw.focus();
+}
+
+function renderConnectFirst() {
+  const f = ghFields(), pw = pwInput(), pw2 = pwInput('new-password', { required: false });
+  const pw2Wrap = h('div', { class: 'hidden' }, field('Ana parola (tekrar)', pw2));
+  const msg = h('p', { class: 'msg' }), btn = h('button', { class: 'btn primary block', type: 'submit' }, 'Bağlan');
+  const say = (t, cls = 'err') => { msg.textContent = t; msg.className = 'msg ' + cls; };
+  let creating = false;
+  authScreen('form', { onsubmit: async e => {
+    e.preventDefault(); say('');
+    try {
+      const { gh: g, token } = f.read();
+      if (pw.value.length < MIN_PW) throw new Error(`Ana parola en az ${MIN_PW} karakter olmalı.`);
+      await busy(btn, 'Bağlanılıyor…', async () => {
+        S.cfg = { mode: 'github', gh: g }; S.token = token;
+        const remote = await pull();
+        if (remote) {
+          const o = parseSealed(remote.text), key = await deriveKey(pw.value, o.salt, o.iter);
+          const vault = await decryptSealed(remote.text, key);
+          Object.assign(S, { key, salt: o.salt, iter: o.iter, vault });
+          await writeLocal(); setSyncState({ sha: remote.sha, pending: false });
+        } else {
+          if (!creating) {
+            creating = true; pw2Wrap.classList.remove('hidden');
+            say('Bu repoda henüz kasa yok. Yeni kasa oluşturmak için ana parolayı tekrar girin.', 'info');
+            setTimeout(() => pw2.focus()); throw quiet();
+          }
+          if (pw2.value !== pw.value) throw new Error('Parolalar eşleşmiyor.');
+          const salt = rnd(16);
+          Object.assign(S, { key: await deriveKey(pw.value, salt, ITER), salt, iter: ITER, vault: { v: 1, items: [], updated: Date.now() } });
+          await writeLocal();
+          setSyncState({ sha: await push(S.lastText, null), pending: false });
+        }
+        setCfg(S.cfg); await storeToken();
+      });
+      enterVault();
+    } catch (err) {
+      if (!err.quiet) say(err.badpw ? 'Bu parola GitHub\'daki kasayı açmıyor.' : err.message);
+      if (creating) btn.textContent = 'Kasayı oluştur';
+      if (!getCfg()) { S.cfg = null; S.key = null; S.vault = null; }
+    }
+  } },
+    authHead("GitHub'a bağlan", 'Kasa bu cihaza alınır; değişiklikler GitHub ile eşitlenir.'),
+    f.els, field('Ana parola', pw), pw2Wrap, msg, btn,
+    h('button', { class: 'link-btn', type: 'button', text: 'Geri', onclick: renderWelcome }));
+}
+
+function renderImportFirst() {
+  const file = fileInput(), pw = pwInput();
+  const msg = h('p', { class: 'msg err' }), btn = h('button', { class: 'btn primary block', type: 'submit' }, 'İçe aktar');
+  authScreen('form', { onsubmit: async e => {
+    e.preventDefault(); msg.textContent = '';
+    try {
+      await busy(btn, 'Açılıyor…', async () => {
+        const text = await readFileInput(file), o = parseSealed(text);
+        const key = await deriveKey(pw.value, o.salt, o.iter), vault = await decryptSealed(text, key);
+        Object.assign(S, { key, salt: o.salt, iter: o.iter, vault });
+        await writeLocal();
+        setCfg({ mode: 'local', gh: null }); setSyncState({ sha: null, pending: false });
+      });
+      enterVault(); toast('Kasa içe aktarıldı');
+    } catch (err) { msg.textContent = err.badpw ? 'Parola bu dosyayı açmıyor.' : err.message; }
+  } },
+    authHead('Dosyadan içe aktar', 'Kasa bu cihaza yerel olarak yüklenir.'),
+    field('Yedek dosyası (.enc)', file), field('Dosyanın ana parolası', pw), msg, btn,
+    h('button', { class: 'link-btn', type: 'button', text: 'Geri', onclick: renderWelcome }));
+}
+
+/* ===== Ekran: kilit ===== */
+function renderQuickUnlock(q) {
+  const msg = h('p', { class: 'msg err' });
+  const run = async getKey => {
+    msg.textContent = '';
+    try { await openQuick(getKey); enterVault(); }
+    catch (e) {
+      if (e.fatal) { renderUnlock(true, e.message); return; }
+      msg.textContent = e.name === 'NotAllowedError' ? 'İptal edildi ya da doğrulanamadı.' : e.message;
+      throw e;
+    }
+  };
+  let body;
+  if (q.method === 'pattern') {
+    const status = h('p', { class: 'sub', text: 'Deseninizi çizin' });
+    const pad = patternPad(async seq => {
+      if (seq.length < 4) { pad.error(); msg.textContent = 'En az 4 nokta birleştirin.'; return; }
+      pad.busy(true); status.textContent = 'Açılıyor…';
+      try { await run(q => deriveKey('p:' + seq, fromB64(q.qsalt), ITER)); }
+      catch { pad.error(); }
+      finally { pad.busy(false); status.textContent = 'Deseninizi çizin'; }
+    });
+    body = [status, pad.el];
+  } else if (q.method === 'pin') {
+    const inp = h('input', { type: 'password', inputmode: 'numeric', autocomplete: 'off', placeholder: 'PIN', class: 'pin-input', required: true });
+    const btn = h('button', { class: 'btn primary block', type: 'submit' }, 'Aç');
+    body = [h('form', { class: 'quick-form', onsubmit: e => {
+      e.preventDefault();
+      busy(btn, 'Açılıyor…', () => run(q => deriveKey('n:' + inp.value, fromB64(q.qsalt), ITER))).catch(() => { inp.value = ''; inp.focus(); });
+    } }, inp, btn)];
+    setTimeout(() => inp.focus());
+  } else {
+    const btn = h('button', { class: 'btn primary block', type: 'button', onclick: () =>
+      busy(btn, 'Doğrulama bekleniyor…', () => run(async q => bioKey(await bioEval(fromB64(q.credId), fromB64(q.prfSalt))))).catch(() => {}) },
+      icon('finger'), 'Parmak izi / yüz tanıma ile aç');
+    body = [btn];
+  }
+  authScreen('div', null, authHead(`${APP} kilitli`, repoLabel()), body, msg,
+    h('button', { class: 'link-btn', type: 'button', text: 'Ana parola ile gir', onclick: () => renderUnlock(true) }));
+}
+
+async function wipeDevice() {
+  await idbDel('vault').catch(() => {}); await removeQuick();
+  for (const k of [LS.cfg, LS.tok, LS.sync]) localStorage.removeItem(k);
+}
+function confirmWipe() {
+  const warn = isGh()
+    ? "Bu cihazdaki kasa, ayarlar ve token silinecek. GitHub'daki kopya etkilenmez; gönderilmemiş değişiklikler kaybolur."
+    : 'Kasa YALNIZCA bu cihazda. Silerseniz tüm kayıtlar kalıcı olarak kaybolur ve geri alınamaz. Önce "Dosyaya aktar" ile yedek almanızı öneririz.';
+  return (prompt(`${warn}\n\nOnaylamak için SİL yazın:`) || '').trim().toLocaleUpperCase('tr') === 'SİL';
+}
+
+function renderUnlock(forcePw, note) {
+  S.cfg = getCfg() || { mode: 'local', gh: null };
+  const q = getQuick();
+  if (q && !forcePw) {
+    if (!quickExpired(q)) return renderQuickUnlock(q);
+    note = `Güvenlik için ${QDAYS} günde bir ana parolayla giriş gerekir.`;
+  }
+  const pw = h('input', { type: 'password', autocomplete: 'current-password', placeholder: 'Ana parola', required: true });
+  const msg = h('p', { class: 'msg err' });
+  const btn = h('button', { class: 'btn primary block', type: 'submit' }, icon('lock'), 'Kilidi aç');
+  authScreen('form', { onsubmit: async e => {
+    e.preventDefault(); msg.textContent = '';
+    try {
+      await busy(btn, 'Açılıyor…', async () => {
+        const local = await loadLocal();
+        if (!local) throw new Error('Bu cihazda kasa bulunamadı.');
+        const o = parseSealed(local), key = await deriveKey(pw.value, o.salt, o.iter);
+        const vault = await decryptSealed(local, key);
+        Object.assign(S, { key, salt: o.salt, iter: o.iter, vault, lastText: local });
+        if (isGh()) await loadToken();
+        const qq = getQuick();
+        if (qq) {
+          if (qq.vsalt === o.saltB64 && qq.viter === o.iter) { qq.since = Date.now(); qq.fails = 0; saveQuick(qq); }
+          else await removeQuick();
+        }
+      });
+      pw.value = '';
+      enterVault();
+      if (isGh() && !S.token) toast("GitHub token'ı açılamadı. Ayarlar → Depolama'dan yeniden bağlanın.", true);
+    } catch (err) {
+      msg.textContent = err.badpw ? 'Parola hatalı.' : err.message;
+      S.key = null; S.vault = null; pw.select();
+    }
+  } },
+    authHead(`${APP} kilitli`, repoLabel()),
+    note ? h('p', { class: 'msg info', text: note }) : null,
+    pw, msg, btn,
+    q && !quickExpired(q) ? h('button', { class: 'link-btn', type: 'button', text: QLABEL[q.method] + ' ile aç', onclick: () => renderUnlock() }) : null,
+    h('button', { class: 'link-btn', type: 'button', text: 'Bu cihazdaki kasayı sil', onclick: async () => {
+      if (!confirmWipe()) return;
+      await wipeDevice(); renderWelcome();
+    } }));
+  pw.focus();
+}
+
+function enterVault() {
+  S.lastAct = Date.now(); S.lastPull = Date.now(); S.needPw = false; S.remote = null;
+  renderMain();
+  if (isGh()) { setStatus(getSync().pending ? 'pending' : 'ok'); syncNow(false); }
+  else setStatus('local');
+}
+function lock(manual) {
+  if (manual && isGh() && getSync().pending && !confirm('Bazı değişiklikler henüz GitHub\'a gönderilmedi (bu cihazda kayıtlı). Kilitlensin mi?')) return;
+  if (sheetOpen) hideSheet();
+  Object.assign(S, { key: null, salt: null, vault: null, token: null, lastText: null, ui: null, needPw: false, remote: null, syncAgain: false });
+  renderUnlock();
+}
+
+/* ===== Ekran: kasa ===== */
+function renderMain() {
+  S.filter = 'all'; S.q = '';
+  const dot = h('span', { class: 'sync-dot' }), label = h('span', { text: '' });
+  const status = h('button', { class: 'status', type: 'button', onclick: () => isGh() ? syncNow(true) : openSettings() }, dot, label);
+  const banner = h('div', { class: 'banner hidden' },
+    h('p', { text: "GitHub'daki kasa başka bir cihazda yeni bir ana parolayla şifrelenmiş. Eşitlemeye devam etmek için o parolayı girin." }),
+    h('button', { class: 'btn primary', type: 'button', onclick: openAdopt }, 'Parolayı gir'));
+  const chips = h('div', { class: 'chips', role: 'tablist' });
+  const list = h('div', { class: 'list' });
+  const empty = h('div', { class: 'empty hidden' });
+  S.ui = { dot, label, status, banner, chips, list, empty };
+  const search = h('input', { type: 'search', placeholder: 'Ara…', autocomplete: 'off', 'aria-label': 'Ara',
+    oninput: e => { S.q = e.target.value; renderList(); } });
+  mount(h('div', { class: 'main' },
+    h('header', { class: 'top' },
+      h('div', { class: 'brand' }, icon('shield'), h('span', { text: APP }), status),
+      h('div', { class: 'actions' },
+        h('button', { class: 'icon-btn', title: 'Ayarlar', 'aria-label': 'Ayarlar', onclick: openSettings }, icon('sliders')),
+        h('button', { class: 'icon-btn', title: 'Kilitle', 'aria-label': 'Kilitle', onclick: () => lock(true) }, icon('lock')))),
+    banner,
+    h('div', { class: 'searchbar' }, icon('search'), search),
+    chips, list, empty),
+    h('button', { class: 'fab', 'aria-label': 'Yeni kayıt', title: 'Yeni kayıt', onclick: openTypePicker }, icon('plus')));
+  renderList();
+}
+
+function renderList() {
+  if (!S.ui || !S.vault) return;
+  const items = live();
+  const count = { all: items.length, fav: items.filter(i => i.fav).length };
+  for (const t in TYPES) count[t] = items.filter(i => i.type === t).length;
+  if (S.filter !== 'all' && !count[S.filter]) S.filter = 'all';
+  const defs = [['all', 'Tümü'], ['fav', 'Favoriler'], ...Object.entries(TYPES).map(([k, t]) => [k, t.label])];
+  S.ui.chips.replaceChildren(...defs.filter(([k]) => k === 'all' || count[k]).map(([k, l]) =>
+    h('button', { class: 'chip' + (S.filter === k ? ' on' : ''), role: 'tab', 'aria-selected': String(S.filter === k),
+      onclick: () => { S.filter = k; renderList(); } }, l, h('small', { text: count[k] }))));
+
+  const q = S.q.trim().toLocaleLowerCase('tr');
+  const shown = items.filter(i =>
+      (S.filter === 'all' || (S.filter === 'fav' ? i.fav : i.type === S.filter)) &&
+      (!q || [i.title, i.f.username, i.f.url, i.f.holder, i.f.body, i.f.notes].some(v => v && v.toLocaleLowerCase('tr').includes(q))))
+    .sort((a, b) => (b.fav - a.fav) || a.title.localeCompare(b.title, 'tr', { sensitivity: 'base' }));
+
+  S.ui.list.replaceChildren(...shown.map(rowView));
+  S.ui.empty.classList.toggle('hidden', shown.length > 0);
+  S.ui.empty.replaceChildren(...(items.length
+    ? [icon('search'), h('div', { text: 'Sonuç bulunamadı.' })]
+    : [icon('shield'), h('div', { text: 'Kasanız boş.' }), h('div', { text: 'Sağ alttaki + ile ilk kaydınızı ekleyin.' })]));
+}
+
+function rowView(it) {
+  const T = TYPES[it.type] || TYPES.note;
+  const q = T.quick && it.f[T.quick];
+  return h('div', { class: 'row', role: 'button', tabindex: '0', onclick: () => openDetail(it.id),
+      onkeydown: e => { if (e.key === 'Enter') openDetail(it.id); } },
+    h('span', { class: 'avatar', style: `--c:${T.color}` }, icon(T.icon)),
+    h('div', { class: 'row-main' },
+      h('div', { class: 'row-title' }, h('span', { class: 't', text: it.title }), it.fav ? icon('star', 'star-on') : null),
+      h('div', { class: 'row-sub', text: T.sub(it) })),
+    q ? h('button', { class: 'icon-btn', title: 'Kopyala', 'aria-label': 'Kopyala',
+      onclick: e => { e.stopPropagation(); copy(q, T.fields.find(f => f.k === T.quick).l); } }, icon('copy')) : null);
+}
+
+/* ===== Kayıt detayı ===== */
+function safeUrl(v) {
+  const u = /^[a-z][a-z0-9+.-]*:/i.test(v) ? v : 'https://' + v;
+  try { const p = new URL(u); return /^https?:$/.test(p.protocol) ? p.href : null; } catch { return null; }
+}
+function fieldView(f, v) {
+  const val = h('div', { class: 'fv-val' + (f.mono ? ' mono' : '') + (f.multi ? ' multi' : '') });
+  let shown = !f.secret;
+  const paint = () => { val.textContent = shown ? v : '•'.repeat(Math.min(Math.max(v.length, 6), 16)); };
+  paint();
+  const btns = [];
+  if (f.secret) {
+    const b = h('button', { class: 'icon-btn', title: 'Göster / gizle', 'aria-label': 'Göster / gizle',
+      onclick: () => { shown = !shown; paint(); b.replaceChildren(icon(shown ? 'eyeOff' : 'eye')); } }, icon('eye'));
+    btns.push(b);
+  }
+  const href = f.url && safeUrl(v);
+  if (href) btns.push(h('a', { class: 'icon-btn', href, target: '_blank', rel: 'noopener noreferrer', title: 'Aç', 'aria-label': 'Siteyi aç' }, icon('external')));
+  if (f.copy) btns.push(h('button', { class: 'icon-btn', title: 'Kopyala', 'aria-label': 'Kopyala', onclick: () => copy(v, f.l) }, icon('copy')));
+  return h('div', { class: 'fv' }, h('div', { class: 'fv-label', text: f.l }), h('div', { class: 'fv-row' }, val, h('div', { class: 'fv-btns' }, btns)));
+}
+
+function openDetail(id) {
+  const it = findItem(id); if (!it) return;
+  const T = TYPES[it.type];
+  const favBtn = h('button', { class: 'icon-btn', title: 'Favori', 'aria-label': 'Favori', onclick: () => {
+    it.fav = !it.fav; it.updated = Date.now();
+    favBtn.replaceChildren(icon('star', it.fav ? 'star-on' : '')); renderList(); save();
+  } }, icon('star', it.fav ? 'star-on' : ''));
+  const fields = T.fields.filter(f => it.f[f.k]).map(f => fieldView(f, it.f[f.k]));
+  openSheet(
+    sheetHead(it.title, favBtn, h('button', { class: 'icon-btn', title: 'Düzenle', 'aria-label': 'Düzenle', onclick: () => openEdit(it) }, icon('edit'))),
+    h('div', { class: 'sheet-body' },
+      fields.length ? fields : h('p', { class: 'meta', text: 'Bu kayıtta bilgi yok.' }),
+      h('p', { class: 'meta', text: `${T.label} · Son değişiklik: ${fmtDate(it.updated)}` }),
+      h('button', { class: 'btn danger', onclick: () => {
+        if (!confirm(`"${it.title}" silinsin mi?`)) return;
+        const i = S.vault.items.indexOf(it);
+        S.vault.items[i] = { id: it.id, deleted: true, updated: Date.now() };
+        closeSheet(); renderList(); save(); toast('Silindi');
+      } }, icon('trash'), 'Sil')));
+}
+
+/* ===== Yeni kayıt / düzenleme ===== */
+function openTypePicker() {
+  openSheet(sheetHead('Yeni kayıt'), h('div', { class: 'sheet-body' }, h('div', { class: 'type-grid' },
+    Object.entries(TYPES).map(([k, T]) => h('button', { class: 'type-tile', onclick: () => openEdit({ type: k, f: {} }) },
+      h('span', { class: 'avatar', style: `--c:${T.color}` }, icon(T.icon)), h('b', { text: T.label }), h('small', { text: T.desc }))))));
+}
+
+function genPassword(len = 20) {
+  const sets = ['ABCDEFGHJKLMNPQRSTUVWXYZ', 'abcdefghijkmnopqrstuvwxyz', '23456789', '!@#$%^&*-_=+?'];
+  const all = sets.join('');
+  const pick = s => { const lim = 256 - 256 % s.length; let b; do { b = rnd(1)[0]; } while (b >= lim); return s[b % s.length]; };
+  let out;
+  do { out = Array.from({ length: len }, () => pick(all)).join(''); } while (!sets.every(s => [...out].some(c => s.includes(c))));
+  return out;
+}
+
+function openEdit(it) {
+  const isNew = !it.id, T = TYPES[it.type];
+  const title = h('input', { value: it.title || '', placeholder: 'Başlık (ör. ' + { login: 'Gmail', code: 'Kapı şifresi', note: 'Önemli notlar', card: 'Maaş kartı' }[it.type] + ')', maxLength: 200, required: true, autocomplete: 'off' });
+  const inputs = {};
+  const rows = T.fields.map(f => {
+    let el;
+    if (f.multi) el = h('textarea', { rows: f.big ? 10 : 3, autocomplete: 'off' });
+    else el = h('input', { type: f.secret ? 'password' : 'text', autocomplete: f.secret ? 'new-password' : 'off', inputmode: f.im, spellcheck: 'false', autocapitalize: 'off', class: f.mono ? 'mono' : null });
+    el.value = it.f[f.k] || '';
+    inputs[f.k] = el;
+    const extra = [];
+    if (f.secret) {
+      const b = h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Göster / gizle', onclick: () => {
+        el.type = el.type === 'password' ? 'text' : 'password'; b.replaceChildren(icon(el.type === 'password' ? 'eye' : 'eyeOff'));
+      } }, icon('eye'));
+      extra.push(b);
+    }
+    if (f.gen) extra.push(h('button', { class: 'icon-btn', type: 'button', title: 'Güçlü parola üret', 'aria-label': 'Güçlü parola üret', onclick: () => {
+      el.value = genPassword(); el.type = 'text'; toast('Güçlü parola üretildi');
+    } }, icon('spark')));
+    return h('label', { class: 'field' }, h('span', { text: f.l }), extra.length ? h('div', { class: 'input-row' }, el, extra) : el);
+  });
+  const form = h('form', { onsubmit: e => {
+    e.preventDefault();
+    const t = title.value.trim(); if (!t) return title.focus();
+    const f = {};
+    for (const fd of T.fields) { const v = fd.multi || fd.secret ? inputs[fd.k].value : inputs[fd.k].value.trim(); if (v) f[fd.k] = v; }
+    const now = Date.now();
+    let id = it.id;
+    if (isNew) { id = newId(); S.vault.items.push({ id, type: it.type, title: t, f, fav: false, created: now, updated: now }); }
+    else Object.assign(it, { title: t, f, updated: now });
+    renderList(); save();
+    openDetail(id); toast('Kaydedildi');
+  } },
+    sheetHead(isNew ? 'Yeni ' + T.label.toLocaleLowerCase('tr') : 'Düzenle'),
+    h('div', { class: 'sheet-body' }, h('label', { class: 'field' }, h('span', { text: 'Başlık' }), title), rows),
+    h('div', { class: 'sheet-foot' },
+      h('button', { class: 'btn', type: 'button', onclick: () => isNew ? closeSheet() : openDetail(it.id) }, 'Vazgeç'),
+      h('button', { class: 'btn primary', type: 'submit' }, 'Kaydet')));
+  openSheet(form);
+  if (isNew) title.focus();
+}
+
+/* ===== Ayarlar ===== */
+const kv = (k, v) => h('div', { class: 'kv' }, h('span', { text: k }), h('span', { text: v }));
+function openSettings() {
+  const sel = h('select', { onchange: () => { prefs.lockMin = +sel.value; localStorage.setItem(LS.prefs, JSON.stringify(prefs)); toast('Kaydedildi'); } },
+    [1, 5, 15, 30, 60].map(m => h('option', { value: String(m), text: `${m} dakika hareketsizlikten sonra` })));
+  sel.value = String(prefs.lockMin);
+  openSheet(sheetHead('Ayarlar'), h('div', { class: 'sheet-body' },
+    storageGroup(),
+    h('div', { class: 'set-group' }, h('h3', { text: 'Dosya' }),
+      h('button', { class: 'btn', onclick: downloadBackup }, icon('download'), 'Dosyaya aktar (.enc)'),
+      h('button', { class: 'btn', onclick: openImport }, icon('upload'), 'Dosyadan içe aktar'),
+      h('p', { class: 'hint', text: 'Dosya şifrelidir; USB, e-posta ya da paylaşım klasörüyle güvenle taşınabilir.' })),
+    h('div', { class: 'set-group' }, h('h3', { text: 'Otomatik kilit' }), sel),
+    quickSettingsGroup(),
+    h('div', { class: 'set-group' }, h('h3', { text: 'Güvenlik' }),
+      kv('Şifreleme', `AES-256-GCM · PBKDF2 ${S.iter.toLocaleString('tr-TR')}`),
+      kv('Kayıt sayısı', String(live().length)),
+      h('button', { class: 'btn', onclick: openChangePw }, icon('key'), 'Ana parolayı değiştir'),
+      h('button', { class: 'btn danger', onclick: async () => {
+        if (!confirmWipe()) return;
+        await wipeDevice(); if (sheetOpen) hideSheet();
+        Object.assign(S, { key: null, vault: null, ui: null, token: null }); renderWelcome();
+      } }, icon('trash'), 'Bu cihazdaki kasayı sil'))));
+}
+
+function storageGroup() {
+  if (!isGh()) return h('div', { class: 'set-group' }, h('h3', { text: 'Depolama' }),
+    kv('Mod', 'Yalnızca bu cihaz (internetsiz)'),
+    h('button', { class: 'btn', onclick: () => openConnect('up') }, icon('upload'), "GitHub'a yükle"),
+    h('button', { class: 'btn', onclick: () => openConnect('down') }, icon('download'), "GitHub'dan al"),
+    h('p', { class: 'hint', text: 'GitHub bağlanınca kasa yine bu cihazda durur ve internetsiz çalışır; değişiklikler bağlantı olduğunda eşitlenir.' }));
+  return h('div', { class: 'set-group' }, h('h3', { text: 'Depolama' }),
+    kv('Mod', 'Bu cihaz + GitHub eşitleme'), kv('Repo', `${S.cfg.gh.owner}/${S.cfg.gh.repo}`), kv('Dosya', S.cfg.gh.path),
+    kv('Durum', STATUS_TIP[S.state] || '—'),
+    h('button', { class: 'btn', onclick: () => { closeSheet(); syncNow(true); } }, icon('refresh'), 'Şimdi eşitle'),
+    h('button', { class: 'btn', onclick: openDisconnect }, icon('unlink'), 'Eşitlemeyi kes (yalnızca bu cihaz)'));
+}
+
+/* Birleştir / üzerine yaz seçimi */
+/* src: 'GitHub' | 'Dosya' — Türkçe ekler için hazır ifadeler */
+const SRC = {
+  github: { at: "GitHub'da", of: "GitHub'daki", use: "GitHub'dakini kullan" },
+  file: { at: 'Dosyada', of: 'Dosyadaki', use: 'Dosyadakini kullan' },
+};
+function mergeChoices({ mine, other, src, onPick, prefer }) {
+  const n1 = liveOf(mine).length, n2 = liveOf(other).length, s = SRC[src];
+  const useOther = choice('download', s.use, `Bu cihazdaki kayıtlar silinir, yerine ${s.of.toLocaleLowerCase('tr')} kayıtlar gelir.`, () => onPick('other'));
+  const useMine = choice('device', 'Bu cihazdakini kullan', `${s.of} kayıtlar silinir, yerine bu cihazdakiler geçer.`, () => onPick('mine'));
+  return [
+    kv('Bu cihazda', `${n1} kayıt`), kv(s.at, `${n2} kayıt`),
+    choice('merge', 'Birleştir', 'İki taraftaki tüm kayıtlar korunur; aynı kayıt varsa en son değiştirilen kalır.', () => onPick('merge'), true),
+    ...(prefer === 'other' ? [useOther, useMine] : [useMine, useOther]),
+    h('p', { class: 'hint', text: 'Sonuç bu cihazdaki ana parolayla şifrelenir.' }),
+  ];
+}
+const pickVault = (pick, mine, other) => pick === 'merge' ? merge(mine, other).vault : pick === 'mine' ? replaceWith(mine, other) : replaceWith(other, mine);
+/* Parolası farklı bir kasayı açmak için parola adımı */
+function pwStep(body, text, onOpen) {
+  const pw = pwInput(), msg = h('p', { class: 'msg err' }), btn = h('button', { class: 'btn primary', type: 'submit' }, 'Devam');
+  body.replaceChildren(h('form', { class: 'quick-form', onsubmit: async e => {
+    e.preventDefault(); msg.textContent = '';
+    try { await busy(btn, 'Açılıyor…', async () => onOpen(await openForeign(text, pw.value))); }
+    catch (err) { msg.textContent = err.badpw ? 'Parola hatalı.' : err.message; }
+  } },
+    h('p', { class: 'msg info', text: 'Bu kasa farklı bir ana parolayla şifrelenmiş. O kasanın ana parolasını girin.' }),
+    field('Ana parola', pw), msg, btn));
+  pw.focus();
+}
+
+function openConnect(dir) {
+  const f = ghFields(), msg = h('p', { class: 'msg err' });
+  const btn = h('button', { class: 'btn primary', type: 'submit' }, dir === 'up' ? 'Yükle' : 'Al');
+  const body = h('div', { class: 'sheet-body' });
+  const prev = { cfg: S.cfg, token: S.token };
+  const revert = () => { S.cfg = prev.cfg; S.token = prev.token; };
+  const finish = async (sha, text) => {
+    setCfg(S.cfg); await storeToken(); setSyncState({ sha, pending: false });
+    if (text) S.lastText = text;
+    S.needPw = false; hideBanner(); setStatus('ok'); renderList();
+    toast(dir === 'up' ? "Kasa GitHub'a yüklendi, eşitleme açık" : "GitHub'daki kasa alındı, eşitleme açık");
+    openSettings();
+  };
+  const choose = (remote, other) => body.replaceChildren(...mergeChoices({
+    mine: S.vault, other, src: 'github', prefer: dir === 'down' ? 'other' : 'mine',
+    onPick: async pick => {
+      try {
+        const v = pickVault(pick, S.vault, other); v.updated = Date.now();
+        const text = await sealWith(S.key, S.salt, S.iter, v);
+        const sha = await push(text, remote.sha);           // önce GitHub, başarılıysa yerel
+        S.vault = v; await idbPut('vault', text); S.textRev++;
+        await finish(sha, text);
+      } catch (e) { toast(e.message, true); }
+    } }), h('button', { class: 'btn', type: 'button', onclick: () => { revert(); openSettings(); } }, 'Vazgeç'));
+
+  body.append(h('form', { class: 'quick-form', onsubmit: async e => {
+    e.preventDefault(); msg.textContent = '';
+    try {
+      const { gh: g, token } = f.read();
+      await busy(btn, 'Bağlanılıyor…', async () => {
+        S.cfg = { mode: 'github', gh: g }; S.token = token;
+        const remote = await pull();
+        if (!remote) {
+          if (dir === 'down') throw new Error('Bu repoda kasa bulunamadı. Bu cihazdaki kasayı yüklemek için "GitHub\'a yükle"yi kullanın.');
+          await writeChain;
+          await finish(await push(S.lastText, null));
+          return;
+        }
+        if (!liveOf(S.vault).length && dir === 'down' && sameKeyAs(parseSealed(remote.text))) {
+          const other = await decryptSealed(remote.text, S.key);
+          S.vault = other; await writeLocal(); await finish(remote.sha); return;
+        }
+        try { choose(remote, await openForeign(remote.text)); }
+        catch (err) { if (!err.needPw) throw err; pwStep(body, remote.text, other => choose(remote, other)); }
+      });
+    } catch (err) { revert(); msg.textContent = err.message; }
+  } }, h('p', { class: 'hint', text: dir === 'up'
+    ? "Bu cihazdaki kasa GitHub'daki private repoya şifreli olarak yüklenir ve eşitleme açılır."
+    : "GitHub'daki kasa bu cihaza alınır ve eşitleme açılır." }), f.els, msg, btn));
+  openSheet(sheetHead(dir === 'up' ? "GitHub'a yükle" : "GitHub'dan al"), body);
+}
+
+function openDisconnect() {
+  const del = h('input', { type: 'checkbox' }), msg = h('p', { class: 'msg err' });
+  const btn = h('button', { class: 'btn primary', type: 'button', onclick: async () => {
+    msg.textContent = '';
+    if (del.checked && !confirm("GitHub'daki kasa dosyası silinecek (git geçmişinde eski şifreli sürümler kalır). Devam edilsin mi?")) return;
+    try {
+      await busy(btn, 'İşleniyor…', async () => {
+        if (del.checked) { const r = await pull(); if (r) await ghDelete(r.sha); }
+      });
+      setCfg({ mode: 'local', gh: null }); localStorage.removeItem(LS.tok); setSyncState({ sha: null, pending: false });
+      S.token = null; S.needPw = false; S.remote = null; hideBanner(); setStatus('local');
+      toast('Eşitleme kapatıldı. Kasa bu cihazda.'); openSettings();
+    } catch (err) { msg.textContent = err.message; }
+  } }, 'Eşitlemeyi kes');
+  openSheet(sheetHead('Eşitlemeyi kes'), h('div', { class: 'sheet-body' },
+    h('p', { text: 'Kasa bu cihazda kalır ve internetsiz çalışmaya devam eder. GitHub\'a bir daha gönderilmez; token bu cihazdan silinir.' }),
+    getSync().pending ? h('p', { class: 'msg info', text: 'GitHub\'a gönderilmemiş değişiklikler var; bunlar bu cihazda kalır.' }) : null,
+    h('label', { class: 'check' }, del, "GitHub'daki kasa dosyasını da sil"),
+    msg, btn, h('button', { class: 'btn', type: 'button', onclick: openSettings }, 'Vazgeç')));
+}
+
+async function downloadBackup() {
+  await writeChain;
+  if (!S.lastText) return toast('İndirilecek kasa yok', true);
+  const a = h('a', { href: URL.createObjectURL(new Blob([S.lastText], { type: 'application/octet-stream' })),
+    download: `keynest-${new Date().toISOString().slice(0, 10)}.enc` });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  toast('Şifreli dosya indirildi');
+}
+
+function openImport() {
+  const file = fileInput(), msg = h('p', { class: 'msg err' }), body = h('div', { class: 'sheet-body' });
+  const choose = other => body.replaceChildren(...mergeChoices({
+    mine: S.vault, other, src: 'file', prefer: 'other',
+    onPick: async pick => {
+      if (pick === 'other' && !confirm('Bu cihazdaki kayıtların yerine dosyadakiler geçecek. Devam edilsin mi?')) return;
+      S.vault = pickVault(pick, S.vault, other);
+      renderList(); await save(); toast('İçe aktarıldı'); closeSheet();
+    } }), h('button', { class: 'btn', type: 'button', onclick: openSettings }, 'Vazgeç'));
+  file.addEventListener('change', async () => {
+    msg.textContent = '';
+    try {
+      const text = await readFileInput(file);
+      try { choose(await openForeign(text)); }
+      catch (err) { if (!err.needPw) throw err; pwStep(body, text, choose); }
+    } catch (err) { msg.textContent = err.message; }
+  });
+  body.append(field('Yedek dosyası (.enc)', file), msg,
+    h('p', { class: 'hint', text: 'Dosya bu cihazdaki kasayla birleştirilebilir ya da onun yerine konabilir.' }));
+  openSheet(sheetHead('Dosyadan içe aktar'), body);
+}
+
+function quickSettingsGroup() {
+  const q = getQuick();
+  const bioBtn = h('button', { class: 'btn hidden', onclick: () => busy(bioBtn, 'Doğrulama bekleniyor…', async () => {
+    const { credId, prfSalt, out } = await bioCreate();
+    await setupQuick('bio', await bioKey(out), { credId: toB64(credId), prfSalt: toB64(prfSalt) });
+  }).then(() => { toast('Biyometrik açılış etkin'); openSettings(); })
+    .catch(e => toast(e.name === 'NotAllowedError' ? 'İptal edildi ya da doğrulanamadı.' : e.message, true)) },
+    icon('finger'), 'Parmak izi / yüz tanıma');
+  bioAvailable().then(ok => { if (ok) bioBtn.classList.remove('hidden'); });
+  return h('div', { class: 'set-group' }, h('h3', { text: 'Hızlı açılış (bu cihaz)' }),
+    kv('Durum', q ? QLABEL[q.method] + ' açık' : 'Kapalı'),
+    h('button', { class: 'btn', onclick: openPatternSetup }, icon('grid'), q?.method === 'pattern' ? 'Deseni değiştir' : 'Desen ayarla'),
+    h('button', { class: 'btn', onclick: openPinSetup }, icon('pin'), q?.method === 'pin' ? "PIN'i değiştir" : 'PIN ayarla'),
+    bioBtn,
+    q ? h('button', { class: 'btn danger', onclick: async () => { await removeQuick(); toast('Hızlı açılış kapatıldı'); openSettings(); } }, 'Hızlı açılışı kapat') : null,
+    h('p', { class: 'hint', text: `Aynı anda tek yöntem etkin olur. Ana parola her zaman geçerlidir. ${QMAX} hatalı denemede hızlı açılış kapanır, ${QDAYS} günde bir ana parola istenir.` }));
+}
+
+function openPatternSetup() {
+  const START = 'Yeni deseninizi çizin (en az 4 nokta)';
+  const status = h('p', { class: 'sub', text: START }), msg = h('p', { class: 'msg err' });
+  let first = null;
+  const pad = patternPad(async seq => {
+    msg.textContent = '';
+    if (seq.length < 4) { pad.error(); msg.textContent = 'En az 4 nokta birleştirin.'; return; }
+    if (!first) { first = seq; setTimeout(pad.reset, 250); status.textContent = 'Onaylamak için deseni tekrar çizin'; return; }
+    if (seq !== first) { first = null; pad.error(); status.textContent = START; msg.textContent = 'Desenler eşleşmedi, baştan çizin.'; return; }
+    pad.busy(true); status.textContent = 'Kaydediliyor…';
+    try {
+      const qsalt = rnd(16);
+      await setupQuick('pattern', await deriveKey('p:' + seq, qsalt, ITER), { qsalt: toB64(qsalt) });
+      toast('Desenle açılış etkin'); openSettings();
+    } catch (e) { msg.textContent = e.message; pad.busy(false); first = null; status.textContent = START; }
+  });
+  openSheet(sheetHead('Desen ayarla'), h('div', { class: 'sheet-body center' }, status, pad.el, msg),
+    h('div', { class: 'sheet-foot' }, h('button', { class: 'btn', type: 'button', onclick: openSettings }, 'Vazgeç')));
+}
+
+function openPinSetup() {
+  const mk = () => h('input', { type: 'password', inputmode: 'numeric', autocomplete: 'off', class: 'pin-input', required: true });
+  const p1 = mk(), p2 = mk(), msg = h('p', { class: 'msg err' });
+  const btn = h('button', { class: 'btn primary', type: 'submit' }, 'Kaydet');
+  openSheet(h('form', { onsubmit: async e => {
+    e.preventDefault(); msg.textContent = '';
+    if (!/^\d{6,12}$/.test(p1.value)) return msg.textContent = 'PIN 6–12 haneli ve yalnızca rakam olmalı.';
+    if (p1.value !== p2.value) return msg.textContent = "PIN'ler eşleşmiyor.";
+    try {
+      await busy(btn, 'Kaydediliyor…', async () => {
+        const qsalt = rnd(16);
+        await setupQuick('pin', await deriveKey('n:' + p1.value, qsalt, ITER), { qsalt: toB64(qsalt) });
+      });
+      toast('PIN ile açılış etkin'); openSettings();
+    } catch (err) { msg.textContent = err.message; }
+  } },
+    sheetHead('PIN ayarla'),
+    h('div', { class: 'sheet-body' }, field('Yeni PIN (6–12 hane)', p1), field('PIN (tekrar)', p2), msg),
+    h('div', { class: 'sheet-foot' }, h('button', { class: 'btn', type: 'button', onclick: openSettings }, 'Vazgeç'), btn)));
+  p1.focus();
+}
+
+function openAdopt() {
+  if (!S.remote) return;
+  const pw = pwInput(), msg = h('p', { class: 'msg err' }), btn = h('button', { class: 'btn primary', type: 'submit' }, 'Devam');
+  openSheet(h('form', { onsubmit: async e => {
+    e.preventDefault(); msg.textContent = '';
+    try { await busy(btn, 'Açılıyor…', () => adoptRemote(pw.value)); closeSheet(); toast('Yeni ana parola bu cihaza uygulandı'); }
+    catch (err) { msg.textContent = err.badpw ? 'Parola hatalı.' : err.message; }
+  } },
+    sheetHead('Yeni ana parola'),
+    h('div', { class: 'sheet-body' },
+      h('p', { text: "GitHub'daki kasa başka bir cihazda yeni bir ana parolayla şifrelenmiş. O parolayı girin; iki taraf birleştirilir ve bu cihaz da yeni parolayı kullanır." }),
+      field('Yeni ana parola', pw), msg),
+    h('div', { class: 'sheet-foot' }, h('button', { class: 'btn', type: 'button', onclick: closeSheet }, 'Sonra'), btn)));
+  pw.focus();
+}
+
+function openChangePw() {
+  const cur = pwInput(), n1 = pwInput('new-password'), n2 = pwInput('new-password');
+  const msg = h('p', { class: 'msg err' });
+  const btn = h('button', { class: 'btn primary', type: 'submit' }, 'Değiştir');
+  openSheet(h('form', { onsubmit: async e => {
+    e.preventDefault(); msg.textContent = '';
+    if (n1.value.length < MIN_PW) return msg.textContent = `Yeni parola en az ${MIN_PW} karakter olmalı.`;
+    if (n1.value !== n2.value) return msg.textContent = 'Yeni parolalar eşleşmiyor.';
+    try {
+      await busy(btn, 'Değiştiriliyor…', async () => {
+        await writeChain;
+        const o = parseSealed(S.lastText);
+        await decryptSealed(S.lastText, await deriveKey(cur.value, o.salt, o.iter));   // mevcut parolayı doğrula
+        if (isGh()) {
+          await syncNow(false);
+          if (getSync().pending || S.needPw) throw new Error("Önce GitHub ile eşitlenmeli. İnternet bağlantınızı kontrol edip tekrar deneyin.");
+        }
+        const salt = rnd(16), key = await deriveKey(n1.value, salt, ITER);
+        S.vault.updated = Date.now();
+        const text = await sealWith(key, salt, ITER, S.vault);
+        let sha = null;
+        if (isGh()) {
+          try { sha = await push(text, getSync().sha); }
+          catch (err) { throw err.conflict ? new Error('Kasa aynı anda başka cihazda değişti. Tekrar deneyin.') : err; }
+        }
+        Object.assign(S, { key, salt, iter: ITER });
+        await idbPut('vault', text); S.lastText = text; S.textRev++;
+        if (isGh()) { await storeToken(); setSyncState({ sha, pending: false }); }
+      });
+      const hadQuick = !!getQuick();
+      if (hadQuick) await removeQuick();
+      closeSheet(); toast(hadQuick ? 'Ana parola değiştirildi. Hızlı açılışı ayarlardan yeniden kurun.' : 'Ana parola değiştirildi');
+    } catch (err) { msg.textContent = err.badpw ? 'Mevcut parola hatalı.' : err.message; }
+  } },
+    sheetHead('Ana parolayı değiştir'),
+    h('div', { class: 'sheet-body' },
+      field('Mevcut parola', cur), field('Yeni parola', n1), field('Yeni parola (tekrar)', n2),
+      h('p', { class: 'hint', text: 'GitHub eşitlemesi açıksa diğer cihazlar bir sonraki eşitlemede yeni parolayı sorar.' }),
+      msg),
+    h('div', { class: 'sheet-foot' }, h('button', { class: 'btn', type: 'button', onclick: openSettings }, 'Vazgeç'), btn)));
+  cur.focus();
+}
+
+/* ===== Otomatik kilit ve arka plan eşitleme ===== */
+['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(ev =>
+  addEventListener(ev, () => { S.lastAct = Date.now(); }, { passive: true, capture: true }));
+function checkIdle() {
+  if (S.key && Date.now() - S.lastAct > prefs.lockMin * 60000) { lock(false); toast('Hareketsizlik nedeniyle kilitlendi'); return true; }
+}
+setInterval(checkIdle, 10000);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || checkIdle()) return;
+  if (S.key && isGh() && Date.now() - S.lastPull > 30000) syncNow(false);
+});
+addEventListener('online', () => { if (S.key && isGh()) syncNow(false); });
+addEventListener('offline', () => { if (S.key && isGh()) setStatus('offline'); });
+
+/* ===== Başlangıç ===== */
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
+(async () => {
+  let local = null;
+  try { local = await loadLocal(); } catch { /* IndexedDB yok */ }
+  if (!local) return renderWelcome();
+  renderUnlock();
+})();
+</script>
+</body>
+</html>
