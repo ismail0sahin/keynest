@@ -17,7 +17,7 @@
 :root{--bg:#f4f5f7;--surface:#fff;--surface2:#f0f1f4;--text:#111827;--muted:#6b7280;--border:#e5e7eb;--accent:#2563eb;--danger:#dc2626;--ok:#16a34a;--warn:#d97706;--radius:14px;--shadow:0 1px 2px rgba(0,0,0,.05),0 4px 16px rgba(0,0,0,.06);color-scheme:light dark}
 @media (prefers-color-scheme:dark){:root{--bg:#0b0f17;--surface:#151a24;--surface2:#1d2330;--text:#e5e7eb;--muted:#9ca3af;--border:#262d3b;--accent:#3b82f6;--danger:#f87171;--ok:#4ade80;--warn:#fbbf24;--shadow:none}}
 *{box-sizing:border-box}
-html,body{margin:0;min-height:100%}
+html,body{margin:0;min-height:100%;overscroll-behavior-y:none}   /* aşağı çekip yenilemeyi kapatır */
 body{background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
 .hidden{display:none!important}
 .ic{display:inline-flex;width:20px;height:20px;flex:none}.ic svg{width:100%;height:100%}
@@ -428,7 +428,7 @@ async function adoptRemote(pw) {
   const rv = await decryptSealed(r.text, key);
   const { vault, localWins } = merge(S.vault, rv);
   Object.assign(S, { vault, key, salt: o.salt, iter: o.iter, needPw: false, remote: null });
-  await writeLocal(); await storeToken(); await removeQuick();
+  await writeLocal(); await storeToken(); await removeQuick(); await saveSession();
   setSyncState({ sha: r.sha, pending: localWins });
   hideBanner(); renderList(); syncNow(false);
 }
@@ -524,6 +524,46 @@ async function openQuick(getKey) {
   Object.assign(S, { key, salt: lo.salt, iter: lo.iter, vault, lastText: local });
   if (isGh()) await loadToken();
   q.fails = 0; saveQuick(q);
+}
+
+/* ===== Oturum: sayfa yenilense de otomatik kilit süresi dolana kadar açık kal =====
+   Kasa anahtarı, IndexedDB'deki dışarı aktarılamayan bir oturum anahtarıyla şifrelenip
+   sessionStorage'da tutulur. sessionStorage uygulama/sekme kapanınca silinir; kilitlenince de silinir. */
+const SS = 'keynest.sess';
+const loadSess = () => { try { return JSON.parse(sessionStorage.getItem(SS)); } catch { return null; } };
+const clearSession = () => sessionStorage.removeItem(SS);
+async function sessKey() {
+  let k = await idbGet('sess').catch(() => null);
+  if (!k) { k = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']); await idbPut('sess', k); }
+  return k;
+}
+async function saveSession() {
+  try {
+    if (!S.key) return;
+    const dk = await sessKey(), iv = rnd(12);
+    const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, dk, await crypto.subtle.exportKey('raw', S.key));
+    sessionStorage.setItem(SS, JSON.stringify({ iv: toB64(iv), ct: toB64(ct), vsalt: toB64(S.salt), viter: S.iter, lastAct: S.lastAct }));
+  } catch { clearSession(); }
+}
+function touchSession() {
+  const s = loadSess(); if (!s || !S.key) return;
+  s.lastAct = S.lastAct; sessionStorage.setItem(SS, JSON.stringify(s));
+}
+async function resumeSession() {
+  const s = loadSess(); if (!s) return false;
+  if (Date.now() - s.lastAct > prefs.lockMin * 60000) { clearSession(); return false; }
+  try {
+    const local = await loadLocal(), lo = parseSealed(local);
+    if (lo.saltB64 !== s.vsalt || lo.iter !== s.viter) throw new Error('anahtar değişmiş');
+    const dk = await idbGet('sess');
+    const raw = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(s.iv) }, dk, fromB64(s.ct));
+    const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', true, ['encrypt', 'decrypt']);
+    const vault = await decryptSealed(local, key);
+    S.cfg = getCfg() || { mode: 'local', gh: null };
+    Object.assign(S, { key, salt: lo.salt, iter: lo.iter, vault, lastText: local });
+    if (isGh()) await loadToken();
+    return true;
+  } catch { clearSession(); return false; }
 }
 
 /* 3×3 desen çizim alanı */
@@ -767,6 +807,7 @@ function renderQuickUnlock(q) {
 }
 
 async function wipeDevice() {
+  clearSession(); await idbDel('sess').catch(() => {});
   await idbDel('vault').catch(() => {}); await removeQuick();
   for (const k of [LS.cfg, LS.tok, LS.sync]) localStorage.removeItem(k);
 }
@@ -824,6 +865,7 @@ function renderUnlock(forcePw, note) {
 
 function enterVault() {
   S.lastAct = Date.now(); S.lastPull = Date.now(); S.needPw = false; S.remote = null;
+  saveSession();
   renderMain();
   if (isGh()) { setStatus(getSync().pending ? 'pending' : 'ok'); syncNow(false); }
   else setStatus('local');
@@ -831,6 +873,7 @@ function enterVault() {
 function lock(manual) {
   if (manual && isGh() && getSync().pending && !confirm('Bazı değişiklikler henüz GitHub\'a gönderilmedi (bu cihazda kayıtlı). Kilitlensin mi?')) return;
   if (sheetOpen) hideSheet();
+  clearSession();
   Object.assign(S, { key: null, salt: null, vault: null, token: null, lastText: null, ui: null, needPw: false, remote: null, syncAgain: false });
   renderUnlock();
 }
@@ -1279,6 +1322,7 @@ function openChangePw() {
         Object.assign(S, { key, salt, iter: ITER });
         await idbPut('vault', text); S.lastText = text; S.textRev++;
         if (isGh()) { await storeToken(); setSyncState({ sha, pending: false }); }
+        await saveSession();
       });
       const hadQuick = !!getQuick();
       if (hadQuick) await removeQuick();
@@ -1295,8 +1339,13 @@ function openChangePw() {
 }
 
 /* ===== Otomatik kilit ve arka plan eşitleme ===== */
+let lastTouch = 0;
 ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(ev =>
-  addEventListener(ev, () => { S.lastAct = Date.now(); }, { passive: true, capture: true }));
+  addEventListener(ev, () => {
+    S.lastAct = Date.now();
+    if (S.lastAct - lastTouch > 5000) { lastTouch = S.lastAct; touchSession(); }
+  }, { passive: true, capture: true }));
+addEventListener('pagehide', touchSession);
 function checkIdle() {
   if (S.key && Date.now() - S.lastAct > prefs.lockMin * 60000) { lock(false); toast('Hareketsizlik nedeniyle kilitlendi'); return true; }
 }
@@ -1314,6 +1363,7 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigat
   let local = null;
   try { local = await loadLocal(); } catch { /* IndexedDB yok */ }
   if (!local) return renderWelcome();
+  if (await resumeSession()) return enterVault();
   renderUnlock();
 })();
 </script>
