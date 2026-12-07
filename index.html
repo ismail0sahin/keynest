@@ -912,7 +912,7 @@ function renderQuickUnlock(q) {
 
 async function wipeDevice() {
   clearSession(); await idbDel('sess').catch(() => {});
-  await idbDel('vault').catch(() => {}); await removeQuick();
+  await idbDel('vault').catch(() => {}); await removeQuick(); await removeHQuick();
   for (const k of [LS.cfg, LS.tok, LS.sync]) localStorage.removeItem(k);
 }
 function confirmWipe() {
@@ -1353,7 +1353,7 @@ function brandEl(status) {
   const hold = () => {
     t = null;
     if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(15);
-    S.hkey ? hideHidden() : S.vault.hv ? openHiddenUnlock() : openHiddenSetup(false);
+    S.hkey ? hideHidden() : !S.vault.hv ? openHiddenSetup(false) : hquickUsable(getHQuick()) ? openHiddenPattern() : openHiddenUnlock();
   };
   const cancel = () => { clearTimeout(t); t = null; };
   const name = h('span', { text: APP });
@@ -1381,7 +1381,9 @@ function toggleHidden(it) {
   renderList(); save(); openDetail(it.id);
   toast(it.hid ? 'Gizli alana taşındı' : 'Gizli alandan çıkarıldı');
 }
-function openHiddenUnlock() {
+function openHiddenUnlock(note) {
+  const hq = getHQuick();
+  if (!note && hq && hq.hvu === S.vault.hvu && quickExpired(hq)) note = `Güvenlik için ${QDAYS} günde bir gizli parola istenir.`;
   const pw = pwInput('off', { placeholder: 'Gizli parola' }), msg = h('p', { class: 'msg err' });
   const btn = h('button', { class: 'btn primary block', type: 'submit' }, 'Göster');
   openSheet(h('form', { onsubmit: async e => {
@@ -1392,12 +1394,12 @@ function openHiddenUnlock() {
         try { await decryptSealed(S.vault.hv, key); } catch { throw new Error('Parola yanlış.'); }
         Object.assign(S, { hkey: key, hsalt: o.salt, hiter: o.iter }); hfail.clear();
         await revealHidden();
+        const q = getHQuick();
+        if (q && q.hvu === S.vault.hvu) { q.since = Date.now(); q.fails = 0; localStorage.setItem(LSH, JSON.stringify(q)); }
       });
-      closeSheet(); renderList();
-      const n = live().filter(i => i.hid).length;
-      toast(n ? `${n} gizli öğe gösteriliyor` : 'Gizli alan açık (henüz öğe yok)');
+      closeSheet(); renderList(); hiddenShownToast();
     } catch (err) { msg.textContent = err.message; pw.select(); }
-  } }, sheetHead('Gizli alan'), h('div', { class: 'sheet-body' }, pw, msg, btn)));
+  } }, sheetHead('Gizli alan'), h('div', { class: 'sheet-body' }, note ? h('p', { class: 'msg info', text: note }) : null, pw, msg, btn)));
   pw.focus();
 }
 function openHiddenSetup(change) {
@@ -1414,6 +1416,7 @@ function openHiddenSetup(change) {
         await writeChain;
         const salt = rnd(16), key = await deriveKey(p1.value, salt, ITER);
         Object.assign(S, { hkey: key, hsalt: salt, hiter: ITER }); hcache.clear();   // gizli kayıtlar yeni parolayla yeniden şifrelenir
+        await removeHQuick();
         S.vault.hv = await sealWith(key, salt, ITER, { hv: 1 }); S.vault.hvu = Date.now();
         await save();
       });
@@ -1425,6 +1428,94 @@ function openHiddenSetup(change) {
     field('Gizli parola', p1), field('Gizli parola (tekrar)', p2),
     h('p', { class: 'hint', text: 'Bu parola unutulursa gizli kayıtlar kurtarılamaz. Ana paroladan farklı olmalı.' }), msg, btn)));
   p1.focus();
+}
+
+/* ===== Gizli alan deseni (bu cihaz) =====
+   Gizli anahtar, desenden türeyen anahtar ve dışarı aktarılamayan ayrı bir cihaz anahtarıyla ('hdevice') iki kat şifrelenir.
+   Ana kilit deseninden bağımsızdır. ${QMAX} hatalı denemede kapanır, ${QDAYS} günde bir gizli parola istenir. */
+const LSH = 'keynest.hquick';
+const getHQuick = () => loadJSON(LSH, null);
+const hquickUsable = q => q && q.hvu === S.vault?.hvu && !quickExpired(q);
+async function removeHQuick() { localStorage.removeItem(LSH); try { await idbDel('hdevice'); } catch { /* yok */ } }
+async function setupHQuick(seq) {
+  await removeHQuick();
+  const dk = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  await idbPut('hdevice', dk);
+  const qsalt = rnd(16), ik = await deriveKey('h:' + seq, qsalt, ITER);
+  const raw = await crypto.subtle.exportKey('raw', S.hkey), iv1 = rnd(12), iv2 = rnd(12);
+  const inner = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv1 }, ik, raw);
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv2 }, dk, inner);
+  localStorage.setItem(LSH, JSON.stringify({ v: 1, iv1: toB64(iv1), iv2: toB64(iv2), ct: toB64(ct), qsalt: toB64(qsalt),
+    hvu: S.vault.hvu, fails: 0, since: Date.now() }));
+}
+async function openHQuick(seq) {
+  const q = getHQuick();
+  if (!q) throw fatal('Desen kapalı.');
+  if (q.hvu !== S.vault.hvu) { await removeHQuick(); throw fatal('Gizli parola değişmiş. Gizli parolayla açın.'); }
+  const dk = await idbGet('hdevice').catch(() => null);
+  if (!dk) { await removeHQuick(); throw fatal('Desen verisi bulunamadı. Gizli parolayla açın.'); }
+  const inner = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(q.iv2) }, dk, fromB64(q.ct));
+  const ik = await deriveKey('h:' + seq, fromB64(q.qsalt), ITER);
+  let raw;
+  try { raw = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(q.iv1) }, ik, inner); }
+  catch {
+    q.fails = (q.fails || 0) + 1;
+    if (q.fails >= QMAX) { await removeHQuick(); throw fatal('Çok fazla hatalı deneme. Desen kapatıldı; gizli parolayla açın.'); }
+    localStorage.setItem(LSH, JSON.stringify(q));
+    throw new Error(`Hatalı desen. Kalan deneme: ${QMAX - q.fails}`);
+  }
+  const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', true, ['encrypt', 'decrypt']);
+  await decryptSealed(S.vault.hv, key);
+  const o = parseSealed(S.vault.hv);
+  Object.assign(S, { hkey: key, hsalt: o.salt, hiter: o.iter }); hfail.clear();
+  await revealHidden();
+  q.fails = 0; localStorage.setItem(LSH, JSON.stringify(q));
+}
+const hiddenShownToast = () => {
+  const n = live().filter(i => i.hid).length;
+  toast(n ? `${n} gizli öğe gösteriliyor` : 'Gizli alan açık (henüz öğe yok)');
+};
+function openHiddenPattern() {
+  const status = h('p', { class: 'sub', text: 'Gizli alan deseninizi çizin' }), msg = h('p', { class: 'msg err' });
+  const pad = patternPad(async seq => {
+    msg.textContent = '';
+    if (seq.length < 4) { pad.error(); msg.textContent = 'En az 4 nokta birleştirin.'; return; }
+    pad.busy(true); status.textContent = 'Açılıyor…';
+    try { await openHQuick(seq); closeSheet(); renderList(); hiddenShownToast(); }
+    catch (e) {
+      if (e.fatal) { openHiddenUnlock(e.message); return; }
+      pad.error(); msg.textContent = e.message;
+    } finally { pad.busy(false); status.textContent = 'Gizli alan deseninizi çizin'; }
+  });
+  openSheet(sheetHead('Gizli alan'), h('div', { class: 'sheet-body center' }, status, pad.el, msg,
+    h('button', { class: 'link-btn', type: 'button', text: 'Gizli parolayla aç', onclick: () => openHiddenUnlock() })));
+}
+function openHiddenPatternSetup() {
+  const START = 'Gizli alan için desen çizin (en az 4 nokta)';
+  const status = h('p', { class: 'sub', text: START }), msg = h('p', { class: 'msg err' });
+  let first = null;
+  const pad = patternPad(async seq => {
+    msg.textContent = '';
+    if (seq.length < 4) { pad.error(); msg.textContent = 'En az 4 nokta birleştirin.'; return; }
+    if (!first) { first = seq; setTimeout(pad.reset, 250); status.textContent = 'Onaylamak için deseni tekrar çizin'; return; }
+    if (seq !== first) { first = null; pad.error(); status.textContent = START; msg.textContent = 'Desenler eşleşmedi, baştan çizin.'; return; }
+    pad.busy(true); status.textContent = 'Kaydediliyor…';
+    try {
+      const q = getQuick();     // kasa kilidi deseniyle aynı olmasın
+      if (q?.method === 'pattern') {
+        const dk = await idbGet('device').catch(() => null);
+        if (dk) {
+          const inner = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(q.iv2) }, dk, fromB64(q.ct));
+          const same = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(q.iv1) }, await deriveKey('p:' + seq, fromB64(q.qsalt), ITER), inner).then(() => true, () => false);
+          if (same) throw new Error('Kasa kilidi deseninden farklı bir desen seçin.');
+        }
+      }
+      await setupHQuick(seq);
+      toast('Gizli alan deseni etkin'); openSettings();
+    } catch (e) { msg.textContent = e.message; pad.busy(false); first = null; status.textContent = START; }
+  });
+  openSheet(sheetHead('Gizli alan deseni'), h('div', { class: 'sheet-body center' }, status, pad.el, msg),
+    h('div', { class: 'sheet-foot' }, h('button', { class: 'btn', type: 'button', onclick: openSettings }, 'Vazgeç')));
 }
 
 /* Geri alma düğmeli kısa bildirim */
@@ -1509,6 +1600,8 @@ function openSettings() {
     h('div', { class: 'set-group' }, h('h3', { text: 'Otomatik kilit' }), sel),
     quickSettingsGroup(),
     S.hkey ? h('div', { class: 'set-group' }, h('h3', { text: 'Gizli alan' }),
+      h('button', { class: 'btn', onclick: openHiddenPatternSetup }, icon('grid'), hquickUsable(getHQuick()) ? 'Gizli alan desenini değiştir' : 'Gizli alan için desen ayarla'),
+      getHQuick() ? h('button', { class: 'btn danger', onclick: async () => { await removeHQuick(); toast('Gizli alan deseni kapatıldı'); openSettings(); } }, 'Gizli alan desenini kapat') : null,
       h('button', { class: 'btn', onclick: () => openHiddenSetup(true) }, icon('key'), 'Gizli parolayı değiştir'),
       h('button', { class: 'btn', onclick: () => { closeSheet(); hideHidden(); } }, icon('eyeOff'), 'Gizli öğeleri gizle')) : null,
     h('div', { class: 'set-group' }, h('h3', { text: 'Güvenlik' }),

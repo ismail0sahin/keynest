@@ -84,6 +84,7 @@ Ana parolayla girdikten sonra **Ayarlar → Hızlı açılış**'tan o cihaz iç
 - Gizli alan açıkken kayıt detayında / liste menüsünde **Gizli alana taşı** görünür.
 - Gizli kayıtlar ikinci parolayla ayrıca şifrelenir; diske ve GitHub'a hep şifreli yazılır.
 - Tekrar gizlemek için üstteki göz düğmesi ya da yine uzun basış. Kasa kilitlenince ve sayfa yenilenince kendiliğinden gizlenir.
+- **Desen:** gizli alan açıkken Ayarlar → Gizli alan → *Gizli alan için desen ayarla*. Kasa kilidi deseninden farklı olmalı; 5 hatalı denemede kapanır, 7 günde bir gizli parola istenir, gizli parola değişince silinir.
 - **Gizli parola unutulursa gizli kayıtlar kurtarılamaz.** Değiştirmek için gizli alan açıkken Ayarlar → Gizli alan.
 - Gizli listeler öğe bazında değil kayıt bazında birleşir (iki cihazda aynı anda değiştirilirse en yeni sürüm kalır).
 
