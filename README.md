@@ -1,6 +1,6 @@
 # KeyNest — şifreli kişisel kasa
 
-Giriş bilgileri, kodlar, notlar ve kart bilgileri için şifreli kasa.
+Giriş bilgileri, kodlar, notlar, kart bilgileri ve listeler (alışveriş, yapılacaklar) için şifreli kasa.
 Kasa **her zaman cihazda** şifreli durur ve internetsiz çalışır. İsterseniz GitHub'daki private bir repo ile eşitlenir.
 
 - Şifreleme: AES-256-GCM, anahtar: PBKDF2-SHA256 (600.000 iterasyon)
@@ -62,6 +62,16 @@ Ana parolayla girdikten sonra **Ayarlar → Hızlı açılış**'tan o cihaz iç
 - Ana parola değişirse hızlı açılış kapanır, yeniden kurulmalıdır.
 - **Parmak izi / yüz tanıma** yalnızca HTTPS'te ve WebAuthn PRF destekleyen cihazlarda görünür: güncel Android Chrome, iOS 18+ Safari, Windows Hello.
 - Desen ve PIN, ana paroladan **zayıftır**: cihazın tarayıcı verisine erişen biri bunları çevrimdışı deneyebilir.
+
+## Listeler (alışveriş / yapılacaklar)
+- **Dokun:** işaretle; işaretlenen öğe *Tamamlananlar* bölümüne iner.
+- **Sola kaydır:** sil (birkaç saniye *Geri al* görünür).
+- **Basılı tut / sağ tık:** öğeyi düzenle.
+- **⋮⋮ tutamacı:** sürükleyerek sırala.
+- Çok satırlı metin yapıştırılırsa her satır ayrı öğe olur.
+- **⋮ menüsü:** tümünü işaretsiz yap, metin olarak kopyala, kopyasını oluştur, yeniden adlandır, sil.
+- Sık kullanılan listeyi ★ ile favorilere alınca en üstte durur.
+- Listeler **öğe bazında** birleşir: iki cihazda aynı anda yapılan ekleme/işaretleme kaybolmaz.
 
 ## Güvenlik notları
 - **Ana parola unutulursa kayıtlar kurtarılamaz.** En az 10 karakter; uzun bir cümle önerilir.

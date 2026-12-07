@@ -103,6 +103,30 @@ details{display:flex;flex-direction:column;gap:10px}details summary{cursor:point
 .quick-form{display:flex;flex-direction:column;gap:12px}
 #toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,16px);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;font-weight:500;opacity:0;pointer-events:none;transition:.2s;z-index:50;max-width:calc(100% - 32px);text-align:center}
 #toast.show{opacity:1;transform:translate(-50%,0)}#toast.err{background:var(--danger);color:#fff}
+#toast.action{display:flex;align-items:center;gap:14px;pointer-events:auto;width:max-content;padding:6px 6px 6px 16px}
+.toast-btn{border:0;background:transparent;color:var(--accent);font-weight:700;padding:8px 10px;border-radius:8px;flex:none}
+/* liste */
+.sheet-head .menu{position:absolute;right:8px;top:calc(100% + 4px);min-width:230px;display:flex;flex-direction:column;padding:6px;background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+.menu button{display:flex;align-items:center;gap:12px;border:0;background:none;text-align:left;padding:11px 12px;border-radius:10px;font-size:15px}.menu button:hover{background:var(--surface2)}.menu .danger{color:var(--danger)}
+.li-body{min-height:45dvh}
+.li-progress{margin:0;font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:6px}.li-progress:empty{display:none}
+.li-progress::after{content:"";height:4px;border-radius:2px;background:linear-gradient(90deg,var(--ok) calc(var(--p,0)*100%),var(--surface2) 0)}
+.li-list{display:flex;flex-direction:column;border-radius:12px;overflow:hidden;background:var(--surface2)}.li-list:empty{display:none}
+.li-wrap{position:relative}.li-wrap+.li-wrap{border-top:1px solid var(--border)}.li-wrap.sw{background:var(--danger)}
+.li-del{position:absolute;right:18px;top:50%;transform:translateY(-50%);color:#fff;display:none}.li-wrap.sw .li-del{display:block}
+.li-row{position:relative;display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 2px 6px 14px;background:var(--surface2);cursor:pointer;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;outline-offset:-2px}
+.li-row.back{transition:transform .18s ease-out}
+.li-check{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--muted);display:grid;place-items:center;color:#fff}.li-check .ic{width:16px;height:16px}
+.li-row.done .li-check{background:var(--ok);border-color:var(--ok)}
+.li-text{flex:1;min-width:0;word-break:break-word;font-size:16px;padding:6px 0}
+.li-row.done .li-text{color:var(--muted);text-decoration:line-through}
+.li-row.done{padding-right:14px}
+.li-grip{flex:none;width:42px;height:42px;display:grid;place-items:center;color:var(--muted);touch-action:none;cursor:grab}
+.li-wrap.dragging{z-index:2;box-shadow:0 6px 20px rgba(0,0,0,.25)}.li-wrap.dragging .li-row{background:var(--surface)}
+.li-edit{flex:1;min-width:0;padding:7px 10px}
+.li-done summary{font-size:14px;font-weight:600;margin:4px 0 8px}
+.li-done>.btn{margin-top:10px;width:100%}
+.li-add{gap:8px}.li-add input{flex:1;min-width:0}.sheet-foot.li-add .btn{flex:none;width:48px;padding:0}
 </style>
 </head>
 <body>
@@ -150,6 +174,11 @@ const ICONS = {
   unlink: '<path d="M9 15l-2 2a3 3 0 0 1-4-4l3-3a3 3 0 0 1 4 0M15 9l2-2a3 3 0 0 1 4 4l-3 3a3 3 0 0 1-4 0M4 4l16 16"/>',
   grid: '<circle cx="5" cy="5" r="1.6"/><circle cx="12" cy="5" r="1.6"/><circle cx="19" cy="5" r="1.6"/><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/><circle cx="5" cy="19" r="1.6"/><circle cx="12" cy="19" r="1.6"/><circle cx="19" cy="19" r="1.6"/><path d="M5 5h7l7 7-7 7" stroke-width="1.2"/>',
   pin: '<rect x="2" y="7" width="20" height="10" rx="2"/><path d="M7 12h.01M12 12h.01M17 12h.01" stroke-width="3"/>',
+  list: '<path d="M10 6h10M10 12h10M10 18h10"/><path d="m3.5 6 1.5 1.5L8 4.5M3.5 12l1.5 1.5L8 10.5M3.5 18l1.5 1.5L8 16.5"/>',
+  check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  grip: '<path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" stroke-width="3.2"/>',
+  more: '<path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="3.2"/>',
+  undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
   finger: '<path d="M12 11v3a8 8 0 0 1-1.5 4.7M8.5 13.5V11a3.5 3.5 0 0 1 7 0v1.5M5.5 15.5V11a6.5 6.5 0 0 1 11.6-4M18.5 10.5V13a12 12 0 0 1-.8 4.3M15.5 15.5a14 14 0 0 1-1 3.5"/>',
 };
 
@@ -181,7 +210,17 @@ const TYPES = {
       { k: 'notes', l: 'Not', multi: 1 },
     ],
     sub: i => i.f.number ? '•••• ' + i.f.number.replace(/\s/g, '').slice(-4) : '' },
+  list: { label: 'Liste', desc: 'Alışveriş, yapılacaklar', icon: 'list', color: '#ec4899',
+    fields: [],
+    sub: i => {
+      const a = liItems(i); if (!a.length) return 'Boş liste';
+      const open = a.filter(x => !x.done).sort(byO).map(x => x.t);
+      return `${a.length - open.length}/${a.length} · ` + (open.length ? open.join(', ') : 'Tamamlandı');
+    } },
 };
+/* Liste öğeleri: { id, t, done, o (sıra), updated } — silinen: { id, deleted: true, updated } */
+const liItems = it => (it.li || []).filter(x => !x.deleted);
+const byO = (a, b) => a.o - b.o;
 
 /* ===== Durum =====
    cfg  : { mode: 'local' | 'github', gh: { owner, repo, path } | null }   (localStorage)
@@ -297,9 +336,22 @@ async function loadToken() {
 }
 
 /* ===== Kasa birleştirme ===== */
+/* Kayıt bazında en yeni kazanır. Listeler öğe bazında birleşir: iki cihazda aynı anda yapılan değişiklikler kaybolmaz. */
+function mergeById(mine, theirs) {
+  const m = new Map(theirs.map(i => [i.id, i])); let mineWins = false;
+  for (const it of mine) { const r = m.get(it.id); if (!r || it.updated > r.updated) { m.set(it.id, it); mineWins = true; } }
+  return { list: [...m.values()], mineWins };
+}
 function merge(local, other) {
   const m = new Map(other.items.map(i => [i.id, i])); let localWins = false;
-  for (const it of local.items) { const r = m.get(it.id); if (!r || it.updated > r.updated) { m.set(it.id, it); localWins = true; } }
+  for (const it of local.items) {
+    const r = m.get(it.id);
+    if (r && it.li && r.li && !it.deleted && !r.deleted) {
+      const { list, mineWins } = mergeById(it.li, r.li);
+      m.set(it.id, { ...(it.updated > r.updated ? it : r), li: list, updated: Math.max(it.updated, r.updated) });
+      if (mineWins || it.updated > r.updated) localWins = true;
+    } else if (!r || it.updated > r.updated) { m.set(it.id, it); localWins = true; }
+  }
   return { vault: { v: 1, items: [...m.values()], updated: Math.max(local.updated, other.updated) }, localWins };
 }
 /* target'ı esas alır; other'da olup target'ta olmayan kayıtlar silindi olarak işaretlenir (diğer cihazlarda da silinsin diye). */
@@ -617,11 +669,12 @@ const overlay = h('div', { class: 'overlay', onclick: e => { if (e.target === ov
 document.body.append(overlay);
 let sheetOpen = false;
 function openSheet(...kids) {
+  S.listView = null;
   sheet.replaceChildren(...kids); sheet.scrollTop = 0;
   if (!sheetOpen) { sheetOpen = true; overlay.classList.add('open'); history.pushState({ sheet: 1 }, ''); }
 }
 function closeSheet() { if (sheetOpen) history.back(); }
-function hideSheet() { sheetOpen = false; overlay.classList.remove('open'); sheet.replaceChildren(); }
+function hideSheet() { S.listView = null; sheetOpen = false; overlay.classList.remove('open'); sheet.replaceChildren(); }
 addEventListener('popstate', () => { if (sheetOpen) hideSheet(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
 const sheetHead = (title, ...actions) => h('div', { class: 'sheet-head' },
@@ -919,7 +972,7 @@ function renderList() {
   const q = S.q.trim().toLocaleLowerCase('tr');
   const shown = items.filter(i =>
       (S.filter === 'all' || (S.filter === 'fav' ? i.fav : i.type === S.filter)) &&
-      (!q || [i.title, i.f.username, i.f.url, i.f.holder, i.f.body, i.f.notes].some(v => v && v.toLocaleLowerCase('tr').includes(q))))
+      (!q || [i.title, i.f.username, i.f.url, i.f.holder, i.f.body, i.f.notes, ...liItems(i).map(x => x.t)].some(v => v && v.toLocaleLowerCase('tr').includes(q))))
     .sort((a, b) => (b.fav - a.fav) || a.title.localeCompare(b.title, 'tr', { sensitivity: 'base' }));
 
   S.ui.list.replaceChildren(...shown.map(rowView));
@@ -927,6 +980,7 @@ function renderList() {
   S.ui.empty.replaceChildren(...(items.length
     ? [icon('search'), h('div', { text: 'Sonuç bulunamadı.' })]
     : [icon('shield'), h('div', { text: 'Kasanız boş.' }), h('div', { text: 'Sağ alttaki + ile ilk kaydınızı ekleyin.' })]));
+  S.listView?.();   // açık liste varsa (ör. eşitlemeden sonra) yenile
 }
 
 function rowView(it) {
@@ -964,8 +1018,15 @@ function fieldView(f, v) {
   return h('div', { class: 'fv' }, h('div', { class: 'fv-label', text: f.l }), h('div', { class: 'fv-row' }, val, h('div', { class: 'fv-btns' }, btns)));
 }
 
-function openDetail(id) {
+function deleteItem(it) {
+  if (!confirm(`"${it.title}" silinsin mi?`)) return;
+  const i = S.vault.items.indexOf(it);
+  S.vault.items[i] = { id: it.id, deleted: true, updated: Date.now() };
+  closeSheet(); renderList(); save(); toast('Silindi');
+}
+function openDetail(id, focus) {
   const it = findItem(id); if (!it) return;
+  if (it.type === 'list') return openList(id, focus);
   const T = TYPES[it.type];
   const favBtn = h('button', { class: 'icon-btn', title: 'Favori', 'aria-label': 'Favori', onclick: () => {
     it.fav = !it.fav; it.updated = Date.now();
@@ -977,12 +1038,226 @@ function openDetail(id) {
     h('div', { class: 'sheet-body' },
       fields.length ? fields : h('p', { class: 'meta', text: 'Bu kayıtta bilgi yok.' }),
       h('p', { class: 'meta', text: `${T.label} · Son değişiklik: ${fmtDate(it.updated)}` }),
-      h('button', { class: 'btn danger', onclick: () => {
-        if (!confirm(`"${it.title}" silinsin mi?`)) return;
-        const i = S.vault.items.indexOf(it);
-        S.vault.items[i] = { id: it.id, deleted: true, updated: Date.now() };
-        closeSheet(); renderList(); save(); toast('Silindi');
-      } }, icon('trash'), 'Sil')));
+      h('button', { class: 'btn danger', onclick: () => deleteItem(it) }, icon('trash'), 'Sil')));
+}
+/* ===== Liste (alışveriş / yapılacaklar) =====
+   Dokun: işaretle · sola kaydır: sil · basılı tut (sağ tık): düzenle · ⋮⋮ tutamacı: sırala */
+function openList(id, focus) {
+  const cur = () => findItem(id);
+  let editing = null, dragging = false, menuOpen = false;
+  const touch = (it, x) => { const now = Date.now(); if (x) x.updated = now; it.updated = now; renderList(); save(); };
+  const nextO = it => Math.max(0, ...liItems(it).map(x => x.o)) + 1;
+  const lineText = x => (x.done ? '☑ ' : '☐ ') + x.t;
+
+  function add(text) {
+    const it = cur(); if (!it) return;
+    const lines = text.split(/\r?\n/).map(t => t.replace(/^\s*(?:[-*•☐☑]|\[[ xX]?\])\s*/, '').trim()).filter(Boolean);
+    if (!lines.length) return;
+    let o = nextO(it); const now = Date.now();
+    for (const t of lines) it.li.push({ id: newId(), t: t.slice(0, 300), done: false, o: o++, updated: now });
+    touch(it);
+  }
+  function toggle(xid) {
+    const it = cur(), x = it?.li.find(y => y.id === xid && !y.deleted); if (!x) return;
+    x.done = !x.done;
+    if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(10);
+    touch(it, x);
+  }
+  function removeLi(xid) {
+    const it = cur(); if (!it) return;
+    const i = it.li.findIndex(y => y.id === xid); if (i < 0) return;
+    const old = it.li[i];
+    it.li[i] = { id: xid, deleted: true, updated: Date.now() };
+    touch(it);
+    undoToast(`"${old.t}" silindi`, () => {
+      const it2 = cur(); if (!it2) return;
+      const j = it2.li.findIndex(y => y.id === xid);
+      if (j >= 0) { it2.li[j] = { ...old, updated: Date.now() }; touch(it2); }
+    });
+  }
+  function rename(xid, t) {
+    const it = cur(), x = it?.li.find(y => y.id === xid && !y.deleted); if (!x) return;
+    t = t.trim().slice(0, 300);
+    if (t && t !== x.t) { x.t = t; touch(it, x); }
+  }
+
+  const h2 = h('h2', { text: '' });
+  const favBtn = h('button', { class: 'icon-btn', title: 'Favori (üste sabitle)', 'aria-label': 'Favori', onclick: () => {
+    const it = cur(); it.fav = !it.fav; it.updated = Date.now(); renderList(); save();
+  } });
+  const menu = h('div', { class: 'menu hidden', role: 'menu' });
+  const closeMenu = () => { menuOpen = false; menu.classList.add('hidden'); };
+  const mi = (ic, text, fn, cls) => h('button', { type: 'button', role: 'menuitem', class: cls, onclick: () => { closeMenu(); fn(); } }, icon(ic), text);
+  menu.append(
+    mi('undo', 'Tümünü işaretsiz yap', () => {
+      const it = cur(), now = Date.now(); let n = 0;
+      for (const x of liItems(it)) if (x.done) { x.done = false; x.updated = now; n++; }
+      if (n) { touch(it); toast(`${n} öğe işaretsiz yapıldı`); }
+    }),
+    mi('copy', 'Metin olarak kopyala', () => {
+      const it = cur(), a = liItems(it);
+      copy([it.title, ...a.filter(x => !x.done).sort(byO).map(lineText), ...a.filter(x => x.done).sort(byO).map(lineText)].join('\n'), 'Liste');
+    }),
+    mi('plus', 'Kopyasını oluştur', () => {
+      const it = cur(), now = Date.now(), nid = newId();
+      S.vault.items.push({ id: nid, type: 'list', title: it.title + ' (kopya)', f: {}, fav: false, created: now, updated: now,
+        li: liItems(it).sort(byO).map((x, i) => ({ id: newId(), t: x.t, done: false, o: i + 1, updated: now })) });
+      renderList(); save(); openList(nid); toast('Kopya oluşturuldu');
+    }),
+    mi('edit', 'Yeniden adlandır', () => openEdit(cur())),
+    mi('trash', 'Listeyi sil', () => deleteItem(cur()), 'danger'));
+  const menuBtn = h('button', { class: 'icon-btn', title: 'Diğer', 'aria-label': 'Diğer işlemler', 'aria-haspopup': 'menu', onclick: e => {
+    e.stopPropagation(); menuOpen = !menuOpen; menu.classList.toggle('hidden', !menuOpen);
+  } }, icon('more'));
+  const head = h('div', { class: 'sheet-head' },
+    h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Kapat', onclick: closeSheet }, icon('x')),
+    h2, h('div', { class: 'actions' }, favBtn, menuBtn), menu);
+
+  const progress = h('p', { class: 'li-progress' });
+  const activeBox = h('div', { class: 'li-list' });
+  const emptyMsg = h('p', { class: 'meta', text: 'Liste boş. Aşağıdaki kutudan öğe ekleyin.' });
+  const doneSum = h('summary', { text: '' });
+  const doneBox = h('div', { class: 'li-list' });
+  const doneDet = h('details', { class: 'li-done', ontoggle: () => { S.doneOpen = doneDet.open; } }, doneSum, doneBox,
+    h('button', { class: 'btn danger', type: 'button', onclick: () => {
+      const it = cur(), now = Date.now(), cut = now - 90 * 864e5; let n = 0;
+      it.li = it.li.filter(x => !x.deleted || x.updated > cut)      // 90 günden eski silme izlerini at
+        .map(x => x.done ? (n++, { id: x.id, deleted: true, updated: now }) : x);
+      if (n) { touch(it); toast(`${n} öğe temizlendi`); }
+    } }, icon('trash'), 'İşaretlileri temizle'));
+  doneDet.open = !!S.doneOpen;
+
+  const input = h('input', { type: 'text', placeholder: 'Öğe ekle…', 'aria-label': 'Öğe ekle', autocomplete: 'off', enterkeyhint: 'enter', maxLength: 2000,
+    onpaste: e => {
+      const t = e.clipboardData?.getData('text') || '';
+      if (/\n/.test(t)) { e.preventDefault(); add(t); }   // çok satırlı yapıştırma: her satır bir öğe
+    } });
+  const addForm = h('form', { class: 'sheet-foot li-add', onsubmit: e => {
+    e.preventDefault(); add(input.value); input.value = ''; input.focus();
+  } }, input, h('button', { class: 'btn primary', type: 'submit', 'aria-label': 'Ekle', title: 'Ekle' }, icon('plus')));
+
+  function startEdit(row, x) {
+    if (editing) return;
+    editing = x.id;
+    const inp = h('input', { class: 'li-edit', value: x.t, maxLength: 300, autocomplete: 'off', enterkeyhint: 'done' });
+    let done = false;
+    const finish = ok => { if (done) return; done = true; editing = null; if (ok) rename(x.id, inp.value); paint(); };
+    inp.addEventListener('keydown', e => {
+      e.stopPropagation();
+      if (e.key === 'Enter') { e.preventDefault(); finish(true); } else if (e.key === 'Escape') finish(false);
+    });
+    inp.addEventListener('blur', () => finish(true));
+    for (const ev of ['pointerdown', 'pointerup', 'click']) inp.addEventListener(ev, e => e.stopPropagation());
+    row.querySelector('.li-text').replaceWith(inp);
+    inp.focus(); inp.select();
+  }
+
+  function itemRow(x) {
+    const grip = x.done ? null : h('span', { class: 'li-grip', title: 'Sürükleyerek sırala', 'aria-hidden': 'true' }, icon('grip'));
+    const row = h('div', { class: 'li-row' + (x.done ? ' done' : ''), role: 'checkbox', 'aria-checked': String(!!x.done), tabindex: '0' },
+      h('span', { class: 'li-check' }, x.done ? icon('check') : null),
+      h('span', { class: 'li-text', text: x.t }), grip);
+    const wrap = h('div', { class: 'li-wrap', 'data-id': x.id }, h('span', { class: 'li-del' }, icon('trash')), row);
+
+    // dokun / kaydır / basılı tut
+    let st = null;
+    row.addEventListener('pointerdown', e => {
+      if (e.button || editing || e.target.closest('.li-grip')) return;
+      st = { x: e.clientX, y: e.clientY, mode: null, dx: 0 };
+      st.lp = setTimeout(() => { if (st && !st.mode) { st.mode = 'edit'; startEdit(row, x); } }, 550);
+    });
+    row.addEventListener('pointermove', e => {
+      if (!st || st.mode === 'edit') return;
+      const dx = e.clientX - st.x, dy = e.clientY - st.y;
+      if (!st.mode) {
+        if (Math.abs(dy) > 10) { clearTimeout(st.lp); st = null; return; }
+        if (dx > -10 || Math.abs(dx) < Math.abs(dy)) return;
+        st.mode = 'swipe'; clearTimeout(st.lp); row.classList.remove('back'); wrap.classList.add('sw');
+        try { row.setPointerCapture(e.pointerId); } catch { /* sentetik olay */ }
+      }
+      st.dx = Math.min(0, dx); row.style.transform = `translateX(${st.dx}px)`;
+    });
+    const end = e => {
+      if (!st) return;
+      const s = st; st = null; clearTimeout(s.lp);
+      if (s.mode === 'swipe') {
+        row.classList.add('back');
+        if (e.type === 'pointerup' && s.dx < -row.offsetWidth * 0.35) { row.style.transform = 'translateX(-100%)'; setTimeout(() => removeLi(x.id), 160); }
+        else { row.style.transform = ''; setTimeout(() => wrap.classList.remove('sw'), 200); }
+      } else if (!s.mode && e.type === 'pointerup' && !editing) toggle(x.id);
+    };
+    row.addEventListener('pointerup', end); row.addEventListener('pointercancel', end);
+    row.addEventListener('contextmenu', e => { e.preventDefault(); if (st) { st.mode = 'edit'; clearTimeout(st.lp); } startEdit(row, x); });
+    row.addEventListener('keydown', e => {
+      if (e.target !== row) return;
+      if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggle(x.id); }
+      else if (e.key === 'F2') startEdit(row, x);
+      else if (e.key === 'Delete') removeLi(x.id);
+    });
+
+    // tutamaçla sırala
+    if (grip) grip.addEventListener('pointerdown', e => {
+      if (editing) return;
+      e.preventDefault(); e.stopPropagation();
+      try { grip.setPointerCapture(e.pointerId); } catch { /* sentetik olay */ }
+      dragging = true; wrap.classList.add('dragging');
+      const before = [...activeBox.children].map(w => w.dataset.id).join();
+      const move = ev => {
+        const others = [...activeBox.children].filter(w => w !== wrap);
+        const i = others.findIndex(w => { const r = w.getBoundingClientRect(); return ev.clientY < r.top + r.height / 2; });
+        if (i < 0) { if (activeBox.lastElementChild !== wrap) activeBox.append(wrap); }
+        else if (others[i] !== wrap.nextElementSibling) activeBox.insertBefore(wrap, others[i]);
+        const sr = sheet.getBoundingClientRect();                    // kenara yaklaşınca kaydır
+        if (ev.clientY > sr.bottom - 90) sheet.scrollTop += 10; else if (ev.clientY < sr.top + 70) sheet.scrollTop -= 10;
+      };
+      const up = () => {
+        grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', up); grip.removeEventListener('pointercancel', up);
+        dragging = false; wrap.classList.remove('dragging');
+        const ids = [...activeBox.children].map(w => w.dataset.id);
+        const it = cur();
+        if (it && ids.join() !== before) {
+          const k = ids.indexOf(x.id), oOf = j => it.li.find(y => y.id === ids[j])?.o;
+          const prev = k > 0 ? oOf(k - 1) : null, next = k < ids.length - 1 ? oOf(k + 1) : null;
+          const me = it.li.find(y => y.id === x.id);
+          // yalnızca taşınan öğe değişir: başka cihazdaki değişikliklerle çakışmaz
+          me.o = prev == null ? next - 1 : next == null ? prev + 1 : (prev + next) / 2;
+          touch(it, me);
+        } else paint();
+      };
+      grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', up); grip.addEventListener('pointercancel', up);
+    });
+    return wrap;
+  }
+
+  function paint() {
+    const it = cur();
+    if (!it) { if (sheetOpen) closeSheet(); return; }
+    if (editing || dragging) return;
+    h2.textContent = it.title;
+    favBtn.replaceChildren(icon('star', it.fav ? 'star-on' : ''));
+    const all = liItems(it), act = all.filter(x => !x.done).sort(byO), done = all.filter(x => x.done).sort(byO);
+    progress.textContent = all.length ? `${done.length}/${all.length} tamamlandı` : '';
+    progress.style.setProperty('--p', all.length ? done.length / all.length : 0);
+    activeBox.replaceChildren(...act.map(itemRow));
+    emptyMsg.classList.toggle('hidden', all.length > 0);
+    doneSum.textContent = `Tamamlananlar (${done.length})`;
+    doneBox.replaceChildren(...done.map(itemRow));
+    doneDet.classList.toggle('hidden', !done.length);
+  }
+
+  openSheet(head, h('div', { class: 'sheet-body li-body', onclick: () => menuOpen && closeMenu() }, progress, activeBox, emptyMsg, doneDet), addForm);
+  head.addEventListener('click', e => { if (menuOpen && !menu.contains(e.target) && !menuBtn.contains(e.target)) closeMenu(); });
+  S.listView = paint;
+  paint();
+  if (focus) input.focus();
+}
+
+/* Geri alma düğmeli kısa bildirim */
+function undoToast(msg, onUndo) {
+  const t = document.getElementById('toast');
+  t.replaceChildren(h('span', { text: msg }), h('button', { class: 'toast-btn', type: 'button', onclick: () => { t.className = ''; onUndo(); } }, 'Geri al'));
+  t.className = 'show action';
+  clearTimeout(toastT); toastT = setTimeout(() => t.className = '', 5000);
 }
 
 /* ===== Yeni kayıt / düzenleme ===== */
@@ -1003,7 +1278,7 @@ function genPassword(len = 20) {
 
 function openEdit(it) {
   const isNew = !it.id, T = TYPES[it.type];
-  const title = h('input', { value: it.title || '', placeholder: 'Başlık (ör. ' + { login: 'Gmail', code: 'Kapı şifresi', note: 'Önemli notlar', card: 'Maaş kartı' }[it.type] + ')', maxLength: 200, required: true, autocomplete: 'off' });
+  const title = h('input', { value: it.title || '', placeholder: 'Başlık (ör. ' + { login: 'Gmail', code: 'Kapı şifresi', note: 'Önemli notlar', card: 'Maaş kartı', list: 'Market alışverişi' }[it.type] + ')', maxLength: 200, required: true, autocomplete: 'off' });
   const inputs = {};
   const rows = T.fields.map(f => {
     let el;
@@ -1030,10 +1305,10 @@ function openEdit(it) {
     for (const fd of T.fields) { const v = fd.multi || fd.secret ? inputs[fd.k].value : inputs[fd.k].value.trim(); if (v) f[fd.k] = v; }
     const now = Date.now();
     let id = it.id;
-    if (isNew) { id = newId(); S.vault.items.push({ id, type: it.type, title: t, f, fav: false, created: now, updated: now }); }
+    if (isNew) { id = newId(); S.vault.items.push({ id, type: it.type, title: t, f, fav: false, created: now, updated: now, ...(it.type === 'list' ? { li: [] } : {}) }); }
     else Object.assign(it, { title: t, f, updated: now });
     renderList(); save();
-    openDetail(id); toast('Kaydedildi');
+    openDetail(id, isNew); toast('Kaydedildi');
   } },
     sheetHead(isNew ? 'Yeni ' + T.label.toLocaleLowerCase('tr') : 'Düzenle'),
     h('div', { class: 'sheet-body' }, h('label', { class: 'field' }, h('span', { text: 'Başlık' }), title), rows),
