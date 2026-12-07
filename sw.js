@@ -1,7 +1,7 @@
 // KeyNest service worker: uygulama dosyalarını önbelleğe alır, internetsiz açılışı sağlar.
 // Önce önbellekten sunar, arka planda günceller (yeni sürüm bir sonraki açılışta gelir).
 // GitHub API isteklerine (başka origin) dokunmaz.
-const CACHE = 'keynest-v3';
+const CACHE = 'keynest-v4';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', e => {

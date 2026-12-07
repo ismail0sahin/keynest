@@ -1,6 +1,6 @@
 # KeyNest — şifreli kişisel kasa
 
-Giriş bilgileri, kodlar, notlar, kart bilgileri ve listeler (alışveriş, yapılacaklar) için şifreli kasa.
+Giriş bilgileri, kodlar, notlar, kart bilgileri, listeler (alışveriş, yapılacaklar) ve bağlantı listeleri için şifreli kasa.
 Kasa **her zaman cihazda** şifreli durur ve internetsiz çalışır. İsterseniz GitHub'daki private bir repo ile eşitlenir.
 
 - Şifreleme: AES-256-GCM, anahtar: PBKDF2-SHA256 (600.000 iterasyon)
@@ -72,6 +72,20 @@ Ana parolayla girdikten sonra **Ayarlar → Hızlı açılış**'tan o cihaz iç
 - **⋮ menüsü:** tümünü işaretsiz yap, metin olarak kopyala, kopyasını oluştur, yeniden adlandır, sil.
 - Sık kullanılan listeyi ★ ile favorilere alınca en üstte durur.
 - Listeler **öğe bazında** birleşir: iki cihazda aynı anda yapılan ekleme/işaretleme kaybolmaz.
+
+## Bağlantı listesi
+- Adres ve isteğe bağlı başlık girilir. "Başlık - https://…" biçiminde çok satırlı metin yapıştırılırsa her satır ayrı bağlantı olur.
+- **Dokun:** adres kopyalanır · yanındaki düğmeler: kopyala, aç.
+- Kaydırarak silme, basılı tutarak düzenleme, tutamaçla sıralama listelerdeki gibidir.
+
+## Gizli alan
+- Ekranda düğmesi yoktur: üstteki **KeyNest** yazısına **uzun basın** (bilgisayarda sağ tık).
+- İlk seferde ikinci bir parola (gizli parola) belirlenir; ana paroladan farklı olmalıdır.
+- Gizli alan açıkken kayıt detayında / liste menüsünde **Gizli alana taşı** görünür.
+- Gizli kayıtlar ikinci parolayla ayrıca şifrelenir; diske ve GitHub'a hep şifreli yazılır.
+- Tekrar gizlemek için üstteki göz düğmesi ya da yine uzun basış. Kasa kilitlenince ve sayfa yenilenince kendiliğinden gizlenir.
+- **Gizli parola unutulursa gizli kayıtlar kurtarılamaz.** Değiştirmek için gizli alan açıkken Ayarlar → Gizli alan.
+- Gizli listeler öğe bazında değil kayıt bazında birleşir (iki cihazda aynı anda değiştirilirse en yeni sürüm kalır).
 
 ## Güvenlik notları
 - **Ana parola unutulursa kayıtlar kurtarılamaz.** En az 10 karakter; uzun bir cümle önerilir.

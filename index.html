@@ -71,6 +71,7 @@ details{display:flex;flex-direction:column;gap:10px}details summary{cursor:point
 .row-main{flex:1;min-width:0}
 .row-title{font-weight:600;display:flex;align-items:center;gap:6px}.row-title .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row-title .ic{width:14px;height:14px}
 .row-sub{color:var(--muted);font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row-sub:empty{display:none}
+.hid-badge{color:var(--muted)}.brand{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .star-on{color:#f59e0b}.star-on svg{fill:currentColor}
 .empty{text-align:center;color:var(--muted);padding:56px 16px}.empty .ic{width:44px;height:44px;opacity:.5;margin-bottom:8px}
 .fab{position:fixed;right:max(20px,calc(50% - 340px));bottom:calc(22px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:18px;border:0;background:var(--accent);color:#fff;display:grid;place-items:center;box-shadow:0 8px 24px color-mix(in srgb,var(--accent) 45%,transparent);z-index:6}.fab .ic{width:26px;height:26px}
@@ -126,7 +127,14 @@ details{display:flex;flex-direction:column;gap:10px}details summary{cursor:point
 .li-edit{flex:1;min-width:0;padding:7px 10px}
 .li-done summary{font-size:14px;font-weight:600;margin:4px 0 8px}
 .li-done>.btn{margin-top:10px;width:100%}
-.li-add{gap:8px}.li-add input{flex:1;min-width:0}.sheet-foot.li-add .btn{flex:none;width:48px;padding:0}
+.li-progress.plain::after{display:none}
+.li-row.link{gap:10px;padding-left:12px}
+.li-ic{flex:none;color:#0ea5e9;display:grid}
+.li-row.link .li-text{display:flex;flex-direction:column;gap:1px}.li-row.link .li-text b{font-weight:600}
+.li-row.link .li-text small{color:var(--muted);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.li-row.link .li-text small.solo{color:var(--text);font-size:15px}
+.li-row.link .icon-btn{width:38px;height:38px}.li-row.link .li-grip{width:34px}
+.li-stack{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.li-add{gap:8px}.li-add input{flex:1;min-width:0}.sheet-foot.li-add .btn{flex:none;width:48px;padding:0;align-self:stretch}
 </style>
 </head>
 <body>
@@ -176,6 +184,7 @@ const ICONS = {
   pin: '<rect x="2" y="7" width="20" height="10" rx="2"/><path d="M7 12h.01M12 12h.01M17 12h.01" stroke-width="3"/>',
   list: '<path d="M10 6h10M10 12h10M10 18h10"/><path d="m3.5 6 1.5 1.5L8 4.5M3.5 12l1.5 1.5L8 10.5M3.5 18l1.5 1.5L8 16.5"/>',
   check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
   grip: '<path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" stroke-width="3.2"/>',
   more: '<path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="3.2"/>',
   undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
@@ -217,8 +226,12 @@ const TYPES = {
       const open = a.filter(x => !x.done).sort(byO).map(x => x.t);
       return `${a.length - open.length}/${a.length} · ` + (open.length ? open.join(', ') : 'Tamamlandı');
     } },
+  links: { label: 'Bağlantılar', desc: 'Link listesi, isteğe bağlı başlıklı', icon: 'link', color: '#0ea5e9',
+    fields: [],
+    sub: i => { const a = liItems(i).sort(byO); return a.length ? `${a.length} bağlantı · ` + a.map(x => x.t || x.u).join(', ') : 'Boş liste'; } },
 };
-/* Liste öğeleri: { id, t, done, o (sıra), updated } — silinen: { id, deleted: true, updated } */
+const LIST_TYPES = ['list', 'links'];
+/* Liste öğeleri: { id, t, done, o (sıra), updated } · bağlantı: { id, t (başlık, isteğe bağlı), u (adres), o, updated } — silinen: { id, deleted: true, updated } */
 const liItems = it => (it.li || []).filter(x => !x.deleted);
 const byO = (a, b) => a.o - b.o;
 
@@ -228,7 +241,7 @@ const byO = (a, b) => a.o - b.o;
    Kasanın kendisi her zaman yerelde (IndexedDB 'vault') şifreli durur. */
 const S = { cfg: null, token: null, key: null, salt: null, iter: ITER, lastText: null, textRev: 0, vault: null,
   filter: 'all', q: '', syncing: false, syncAgain: false, needPw: false, remote: null,
-  lastAct: Date.now(), lastPull: 0, ui: null };
+  lastAct: Date.now(), lastPull: 0, ui: null, hkey: null, hsalt: null, hiter: ITER };
 const loadJSON = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const prefs = Object.assign({ lockMin: 5 }, loadJSON(LS.prefs, {}));
 const getCfg = () => loadJSON(LS.cfg, null);
@@ -279,9 +292,9 @@ async function copy(text, label) {
 }
 const fmtDate = ts => new Date(ts).toLocaleString('tr-TR', { dateStyle: 'medium', timeStyle: 'short' });
 const newId = () => [...rnd(12)].map(b => b.toString(16).padStart(2, '0')).join('');
-const liveOf = v => v.items.filter(i => !i.deleted);
+const liveOf = v => v.items.filter(i => !i.deleted && !i.enc);
 const live = () => liveOf(S.vault);
-const findItem = id => S.vault.items.find(i => i.id === id && !i.deleted);
+const findItem = id => S.vault.items.find(i => i.id === id && !i.deleted && !i.enc);
 const quiet = () => Object.assign(new Error(''), { quiet: true });
 const field = (label, el) => h('label', { class: 'field' }, h('span', { text: label }), el);
 const pwInput = (ac = 'current-password', p = {}) => h('input', { type: 'password', autocomplete: ac, required: true, ...p });
@@ -352,14 +365,52 @@ function merge(local, other) {
       if (mineWins || it.updated > r.updated) localWins = true;
     } else if (!r || it.updated > r.updated) { m.set(it.id, it); localWins = true; }
   }
-  return { vault: { v: 1, items: [...m.values()], updated: Math.max(local.updated, other.updated) }, localWins };
+  return { vault: { v: 1, items: [...m.values()], updated: Math.max(local.updated, other.updated), ...pickHv(local, other) }, localWins };
 }
 /* target'ı esas alır; other'da olup target'ta olmayan kayıtlar silindi olarak işaretlenir (diğer cihazlarda da silinsin diye). */
 function replaceWith(target, other) {
   const ids = new Set(target.items.map(i => i.id)), now = Date.now();
-  return { v: 1, updated: now, items: [...target.items,
+  return { v: 1, updated: now, ...(target.hv ? pickHv(target, {}) : pickHv(other, {})), items: [...target.items,
     ...other.items.filter(i => !i.deleted && !ids.has(i.id)).map(i => ({ id: i.id, deleted: true, updated: now }))] };
 }
+
+/* ===== Gizli alan =====
+   Gizli kayıt kasada { id, updated, enc } olarak durur: enc, kaydın ikinci (gizli) parolayla şifrelenmiş hâlidir.
+   Kasa zaten ana parolayla şifreli olduğundan gizli kayıtlar iki kat şifrelidir.
+   Gizli alan açıkken bu kayıtlar yalnızca bellekte çözülür (hid: true); diske ve GitHub'a hep şifreli yazılır.
+   vault.hv: gizli parolanın doğrulayıcısı (aynı anahtarla şifrelenmiş { hv: 1 }), vault.hvu: kuruluş zamanı. */
+const HMIN = 8;
+const hcache = new Map(), hfail = new Set();
+const hfailKey = w => w.id + ':' + w.updated;
+async function serialize(v) {
+  if (!v.items.some(i => i.hid)) return v;
+  if (!S.hkey) throw new Error('Gizli alan kapalı');
+  return { ...v, items: await Promise.all(v.items.map(async i => {
+    if (!i.hid) return i;
+    const c = hcache.get(i.id);
+    if (c && c.updated === i.updated && c.key === S.hkey) return c.w;   // değişmediyse yeniden şifreleme
+    const { hid, ...plain } = i;
+    const w = { id: i.id, updated: i.updated, enc: await sealWith(S.hkey, S.hsalt, S.hiter, plain) };
+    hcache.set(i.id, { updated: i.updated, key: S.hkey, w });
+    return w;
+  })) };
+}
+const sealVault = async (key, salt, iter, v) => sealWith(key, salt, iter, await serialize(v));
+/* Kasadaki şifreli gizli kayıtları bellekte çözer (eşitleme/birleştirme sonrası da çağrılır). */
+async function revealHidden() {
+  const v = S.vault;
+  for (let k = 0; k < v.items.length; k++) {
+    const w = v.items[k];
+    if (!w.enc || hfail.has(hfailKey(w))) continue;
+    try {
+      const plain = await decryptSealed(w.enc, S.hkey);
+      if (S.vault !== v || v.items[k] !== w || !S.hkey) return;
+      v.items[k] = { ...plain, id: w.id, updated: w.updated, hid: true };
+      hcache.set(w.id, { updated: w.updated, key: S.hkey, w });
+    } catch { hfail.add(hfailKey(w)); }   // başka bir gizli parolayla şifrelenmiş
+  }
+}
+const pickHv = (a, b) => { const x = (a.hvu || 0) >= (b.hvu || 0) ? a : b; return x.hv ? { hv: x.hv, hvu: x.hvu } : {}; };
 
 /* ===== Yerel depolama (IndexedDB) ===== */
 function idb(mode, fn) {
@@ -382,7 +433,7 @@ let writeChain = Promise.resolve();
 /* Yerel yazımlar sırayla yapılır; her yazım o anki en güncel kasayı mühürler. */
 function writeLocal() {
   const doWrite = async () => {
-    const text = await sealWith(S.key, S.salt, S.iter, S.vault);
+    const text = await sealVault(S.key, S.salt, S.iter, S.vault);
     await idbPut('vault', text); S.lastText = text; S.textRev++;
   };
   writeChain = writeChain.then(doWrite, doWrite);
@@ -927,7 +978,8 @@ function lock(manual) {
   if (manual && isGh() && getSync().pending && !confirm('Bazı değişiklikler henüz GitHub\'a gönderilmedi (bu cihazda kayıtlı). Kilitlensin mi?')) return;
   if (sheetOpen) hideSheet();
   clearSession();
-  Object.assign(S, { key: null, salt: null, vault: null, token: null, lastText: null, ui: null, needPw: false, remote: null, syncAgain: false });
+  Object.assign(S, { key: null, salt: null, vault: null, token: null, lastText: null, ui: null, needPw: false, remote: null, syncAgain: false, hkey: null, hsalt: null });
+  hcache.clear(); hfail.clear();
   renderUnlock();
 }
 
@@ -942,13 +994,14 @@ function renderMain() {
   const chips = h('div', { class: 'chips', role: 'tablist' });
   const list = h('div', { class: 'list' });
   const empty = h('div', { class: 'empty hidden' });
-  S.ui = { dot, label, status, banner, chips, list, empty };
+  const hideBtn = h('button', { class: 'icon-btn hidden', title: 'Gizli öğeleri gizle', 'aria-label': 'Gizli öğeleri gizle', onclick: hideHidden }, icon('eyeOff'));
+  S.ui = { dot, label, status, banner, chips, list, empty, hideBtn };
   const search = h('input', { type: 'search', placeholder: 'Ara…', autocomplete: 'off', 'aria-label': 'Ara',
     oninput: e => { S.q = e.target.value; renderList(); } });
   mount(h('div', { class: 'main' },
     h('header', { class: 'top' },
-      h('div', { class: 'brand' }, icon('shield'), h('span', { text: APP }), status),
-      h('div', { class: 'actions' },
+      brandEl(status),
+      h('div', { class: 'actions' }, hideBtn,
         h('button', { class: 'icon-btn', title: 'Ayarlar', 'aria-label': 'Ayarlar', onclick: openSettings }, icon('sliders')),
         h('button', { class: 'icon-btn', title: 'Kilitle', 'aria-label': 'Kilitle', onclick: () => lock(true) }, icon('lock')))),
     banner,
@@ -960,19 +1013,23 @@ function renderMain() {
 
 function renderList() {
   if (!S.ui || !S.vault) return;
+  if (S.hkey && !S.revealing && S.vault.items.some(i => i.enc && !hfail.has(hfailKey(i)))) {
+    S.revealing = true; revealHidden().finally(() => { S.revealing = false; renderList(); });
+  }
+  S.ui.hideBtn.classList.toggle('hidden', !S.hkey);
   const items = live();
-  const count = { all: items.length, fav: items.filter(i => i.fav).length };
+  const count = { all: items.length, fav: items.filter(i => i.fav).length, hid: items.filter(i => i.hid).length };
   for (const t in TYPES) count[t] = items.filter(i => i.type === t).length;
   if (S.filter !== 'all' && !count[S.filter]) S.filter = 'all';
-  const defs = [['all', 'Tümü'], ['fav', 'Favoriler'], ...Object.entries(TYPES).map(([k, t]) => [k, t.label])];
+  const defs = [['all', 'Tümü'], ['hid', 'Gizli'], ['fav', 'Favoriler'], ...Object.entries(TYPES).map(([k, t]) => [k, t.label])];
   S.ui.chips.replaceChildren(...defs.filter(([k]) => k === 'all' || count[k]).map(([k, l]) =>
     h('button', { class: 'chip' + (S.filter === k ? ' on' : ''), role: 'tab', 'aria-selected': String(S.filter === k),
       onclick: () => { S.filter = k; renderList(); } }, l, h('small', { text: count[k] }))));
 
   const q = S.q.trim().toLocaleLowerCase('tr');
   const shown = items.filter(i =>
-      (S.filter === 'all' || (S.filter === 'fav' ? i.fav : i.type === S.filter)) &&
-      (!q || [i.title, i.f.username, i.f.url, i.f.holder, i.f.body, i.f.notes, ...liItems(i).map(x => x.t)].some(v => v && v.toLocaleLowerCase('tr').includes(q))))
+      (S.filter === 'all' || (S.filter === 'fav' ? i.fav : S.filter === 'hid' ? i.hid : i.type === S.filter)) &&
+      (!q || [i.title, i.f.username, i.f.url, i.f.holder, i.f.body, i.f.notes, ...liItems(i).flatMap(x => [x.t, x.u])].some(v => v && v.toLocaleLowerCase('tr').includes(q))))
     .sort((a, b) => (b.fav - a.fav) || a.title.localeCompare(b.title, 'tr', { sensitivity: 'base' }));
 
   S.ui.list.replaceChildren(...shown.map(rowView));
@@ -990,7 +1047,7 @@ function rowView(it) {
       onkeydown: e => { if (e.key === 'Enter') openDetail(it.id); } },
     h('span', { class: 'avatar', style: `--c:${T.color}` }, icon(T.icon)),
     h('div', { class: 'row-main' },
-      h('div', { class: 'row-title' }, h('span', { class: 't', text: it.title }), it.fav ? icon('star', 'star-on') : null),
+      h('div', { class: 'row-title' }, h('span', { class: 't', text: it.title }), it.hid ? icon('eyeOff', 'hid-badge') : null, it.fav ? icon('star', 'star-on') : null),
       h('div', { class: 'row-sub', text: T.sub(it) })),
     q ? h('button', { class: 'icon-btn', title: 'Kopyala', 'aria-label': 'Kopyala',
       onclick: e => { e.stopPropagation(); copy(q, T.fields.find(f => f.k === T.quick).l); } }, icon('copy')) : null);
@@ -1026,7 +1083,7 @@ function deleteItem(it) {
 }
 function openDetail(id, focus) {
   const it = findItem(id); if (!it) return;
-  if (it.type === 'list') return openList(id, focus);
+  if (LIST_TYPES.includes(it.type)) return openList(id, focus);
   const T = TYPES[it.type];
   const favBtn = h('button', { class: 'icon-btn', title: 'Favori', 'aria-label': 'Favori', onclick: () => {
     it.fav = !it.fav; it.updated = Date.now();
@@ -1038,24 +1095,38 @@ function openDetail(id, focus) {
     h('div', { class: 'sheet-body' },
       fields.length ? fields : h('p', { class: 'meta', text: 'Bu kayıtta bilgi yok.' }),
       h('p', { class: 'meta', text: `${T.label} · Son değişiklik: ${fmtDate(it.updated)}` }),
+      S.hkey ? h('button', { class: 'btn', onclick: () => toggleHidden(it) }, icon(it.hid ? 'eye' : 'eyeOff'), it.hid ? 'Gizli alandan çıkar' : 'Gizli alana taşı') : null,
       h('button', { class: 'btn danger', onclick: () => deleteItem(it) }, icon('trash'), 'Sil')));
 }
 /* ===== Liste (alışveriş / yapılacaklar) =====
    Dokun: işaretle · sola kaydır: sil · basılı tut (sağ tık): düzenle · ⋮⋮ tutamacı: sırala */
 function openList(id, focus) {
   const cur = () => findItem(id);
+  const L = cur()?.type === 'links';        // bağlantı listesi: işaretleme yok, dokununca kopyalar
   let editing = null, dragging = false, menuOpen = false;
   const touch = (it, x) => { const now = Date.now(); if (x) x.updated = now; it.updated = now; renderList(); save(); };
   const nextO = it => Math.max(0, ...liItems(it).map(x => x.o)) + 1;
-  const lineText = x => (x.done ? '☑ ' : '☐ ') + x.t;
+  const lineText = x => L ? (x.t ? `${x.t} — ${x.u}` : x.u) : (x.done ? '☑ ' : '☐ ') + x.t;
+  /* "Başlık - https://..." ya da yalnızca adres */
+  const parseLink = line => {
+    const m = line.match(/(?:https?:\/\/|www\.)\S+/i);
+    if (!m) return { u: line, t: '' };
+    return { u: m[0], t: (line.slice(0, m.index) + line.slice(m.index + m[0].length)).replace(/^[\s\-–—|:]+|[\s\-–—|:]+$/g, '') };
+  };
 
-  function add(text) {
+  function add(text, title) {
     const it = cur(); if (!it) return;
     const lines = text.split(/\r?\n/).map(t => t.replace(/^\s*(?:[-*•☐☑]|\[[ xX]?\])\s*/, '').trim()).filter(Boolean);
-    if (!lines.length) return;
+    if (!lines.length) return false;
     let o = nextO(it); const now = Date.now();
-    for (const t of lines) it.li.push({ id: newId(), t: t.slice(0, 300), done: false, o: o++, updated: now });
+    for (const line of lines) {
+      if (L) {
+        const k = parseLink(line), t = (lines.length === 1 && title?.trim()) || k.t;
+        it.li.push({ id: newId(), u: k.u.slice(0, 2000), t: t.slice(0, 300), o: o++, updated: now });
+      } else it.li.push({ id: newId(), t: line.slice(0, 300), done: false, o: o++, updated: now });
+    }
     touch(it);
+    return true;
   }
   function toggle(xid) {
     const it = cur(), x = it?.li.find(y => y.id === xid && !y.deleted); if (!x) return;
@@ -1069,16 +1140,19 @@ function openList(id, focus) {
     const old = it.li[i];
     it.li[i] = { id: xid, deleted: true, updated: Date.now() };
     touch(it);
-    undoToast(`"${old.t}" silindi`, () => {
+    undoToast(`"${old.t || old.u}" silindi`, () => {
       const it2 = cur(); if (!it2) return;
       const j = it2.li.findIndex(y => y.id === xid);
       if (j >= 0) { it2.li[j] = { ...old, updated: Date.now() }; touch(it2); }
     });
   }
-  function rename(xid, t) {
+  function rename(xid, t, u) {
     const it = cur(), x = it?.li.find(y => y.id === xid && !y.deleted); if (!x) return;
     t = t.trim().slice(0, 300);
-    if (t && t !== x.t) { x.t = t; touch(it, x); }
+    if (L) {
+      u = u.trim().slice(0, 2000);
+      if (u && (u !== x.u || t !== x.t)) { x.u = u; x.t = t; touch(it, x); }
+    } else if (t && t !== x.t) { x.t = t; touch(it, x); }
   }
 
   const h2 = h('h2', { text: '' });
@@ -1089,7 +1163,7 @@ function openList(id, focus) {
   const closeMenu = () => { menuOpen = false; menu.classList.add('hidden'); };
   const mi = (ic, text, fn, cls) => h('button', { type: 'button', role: 'menuitem', class: cls, onclick: () => { closeMenu(); fn(); } }, icon(ic), text);
   menu.append(
-    mi('undo', 'Tümünü işaretsiz yap', () => {
+    L ? null : mi('undo', 'Tümünü işaretsiz yap', () => {
       const it = cur(), now = Date.now(); let n = 0;
       for (const x of liItems(it)) if (x.done) { x.done = false; x.updated = now; n++; }
       if (n) { touch(it); toast(`${n} öğe işaretsiz yapıldı`); }
@@ -1100,11 +1174,13 @@ function openList(id, focus) {
     }),
     mi('plus', 'Kopyasını oluştur', () => {
       const it = cur(), now = Date.now(), nid = newId();
-      S.vault.items.push({ id: nid, type: 'list', title: it.title + ' (kopya)', f: {}, fav: false, created: now, updated: now,
-        li: liItems(it).sort(byO).map((x, i) => ({ id: newId(), t: x.t, done: false, o: i + 1, updated: now })) });
+      S.vault.items.push({ id: nid, type: it.type, title: it.title + ' (kopya)', f: {}, fav: false, created: now, updated: now,
+        li: liItems(it).sort(byO).map((x, i) => L ? { id: newId(), t: x.t, u: x.u, o: i + 1, updated: now }
+          : { id: newId(), t: x.t, done: false, o: i + 1, updated: now }) });
       renderList(); save(); openList(nid); toast('Kopya oluşturuldu');
     }),
     mi('edit', 'Yeniden adlandır', () => openEdit(cur())),
+    S.hkey ? mi(cur()?.hid ? 'eye' : 'eyeOff', cur()?.hid ? 'Gizli alandan çıkar' : 'Gizli alana taşı', () => toggleHidden(cur())) : null,
     mi('trash', 'Listeyi sil', () => deleteItem(cur()), 'danger'));
   const menuBtn = h('button', { class: 'icon-btn', title: 'Diğer', 'aria-label': 'Diğer işlemler', 'aria-haspopup': 'menu', onclick: e => {
     e.stopPropagation(); menuOpen = !menuOpen; menu.classList.toggle('hidden', !menuOpen);
@@ -1115,7 +1191,7 @@ function openList(id, focus) {
 
   const progress = h('p', { class: 'li-progress' });
   const activeBox = h('div', { class: 'li-list' });
-  const emptyMsg = h('p', { class: 'meta', text: 'Liste boş. Aşağıdaki kutudan öğe ekleyin.' });
+  const emptyMsg = h('p', { class: 'meta', text: L ? 'Henüz bağlantı yok. Aşağıdan adres ekleyin.' : 'Liste boş. Aşağıdaki kutudan öğe ekleyin.' });
   const doneSum = h('summary', { text: '' });
   const doneBox = h('div', { class: 'li-list' });
   const doneDet = h('details', { class: 'li-done', ontoggle: () => { S.doneOpen = doneDet.open; } }, doneSum, doneBox,
@@ -1127,42 +1203,59 @@ function openList(id, focus) {
     } }, icon('trash'), 'İşaretlileri temizle'));
   doneDet.open = !!S.doneOpen;
 
-  const input = h('input', { type: 'text', placeholder: 'Öğe ekle…', 'aria-label': 'Öğe ekle', autocomplete: 'off', enterkeyhint: 'enter', maxLength: 2000,
+  const input = h('input', { type: L ? 'url' : 'text', inputmode: L ? 'url' : null, placeholder: L ? 'Adres (https://…)' : 'Öğe ekle…', 'aria-label': L ? 'Adres' : 'Öğe ekle',
+    autocomplete: 'off', autocapitalize: L ? 'off' : null, spellcheck: L ? 'false' : null, enterkeyhint: 'enter', maxLength: 2000,
     onpaste: e => {
       const t = e.clipboardData?.getData('text') || '';
       if (/\n/.test(t)) { e.preventDefault(); add(t); }   // çok satırlı yapıştırma: her satır bir öğe
     } });
+  const titleIn = L ? h('input', { type: 'text', placeholder: 'Başlık (isteğe bağlı)', 'aria-label': 'Başlık', autocomplete: 'off', maxLength: 300, enterkeyhint: 'enter' }) : null;
   const addForm = h('form', { class: 'sheet-foot li-add', onsubmit: e => {
-    e.preventDefault(); add(input.value); input.value = ''; input.focus();
-  } }, input, h('button', { class: 'btn primary', type: 'submit', 'aria-label': 'Ekle', title: 'Ekle' }, icon('plus')));
+    e.preventDefault();
+    if (add(input.value, titleIn?.value)) { input.value = ''; if (titleIn) titleIn.value = ''; }
+    input.focus();
+  } }, L ? h('div', { class: 'li-stack' }, input, titleIn) : input, h('button', { class: 'btn primary', type: 'submit', 'aria-label': 'Ekle', title: 'Ekle' }, icon('plus')));
 
   function startEdit(row, x) {
     if (editing) return;
     editing = x.id;
-    const inp = h('input', { class: 'li-edit', value: x.t, maxLength: 300, autocomplete: 'off', enterkeyhint: 'done' });
+    const inp = h('input', { class: 'li-edit', value: x.t || '', placeholder: L ? 'Başlık (isteğe bağlı)' : null, maxLength: 300, autocomplete: 'off', enterkeyhint: 'done' });
+    const uIn = L ? h('input', { class: 'li-edit', type: 'url', value: x.u, placeholder: 'Adres', maxLength: 2000, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'done' }) : null;
+    const box = L ? h('div', { class: 'li-text li-stack' }, inp, uIn) : inp;
     let done = false;
-    const finish = ok => { if (done) return; done = true; editing = null; if (ok) rename(x.id, inp.value); paint(); };
-    inp.addEventListener('keydown', e => {
-      e.stopPropagation();
-      if (e.key === 'Enter') { e.preventDefault(); finish(true); } else if (e.key === 'Escape') finish(false);
-    });
-    inp.addEventListener('blur', () => finish(true));
-    for (const ev of ['pointerdown', 'pointerup', 'click']) inp.addEventListener(ev, e => e.stopPropagation());
-    row.querySelector('.li-text').replaceWith(inp);
-    inp.focus(); inp.select();
+    const finish = ok => { if (done) return; done = true; editing = null; if (ok) rename(x.id, inp.value, uIn?.value); paint(); };
+    for (const el of [inp, uIn].filter(Boolean)) {
+      el.addEventListener('keydown', e => {
+        e.stopPropagation();
+        if (e.key === 'Enter') { e.preventDefault(); finish(true); } else if (e.key === 'Escape') finish(false);
+      });
+      el.addEventListener('blur', e => { if (!box.contains(e.relatedTarget)) finish(true); });   // iki kutu arasında geçiş bitirmez
+    }
+    for (const ev of ['pointerdown', 'pointerup', 'click']) box.addEventListener(ev, e => e.stopPropagation());
+    row.querySelector('.li-text').replaceWith(box);
+    (L ? uIn : inp).focus(); if (!L) inp.select();
   }
 
   function itemRow(x) {
     const grip = x.done ? null : h('span', { class: 'li-grip', title: 'Sürükleyerek sırala', 'aria-hidden': 'true' }, icon('grip'));
-    const row = h('div', { class: 'li-row' + (x.done ? ' done' : ''), role: 'checkbox', 'aria-checked': String(!!x.done), tabindex: '0' },
-      h('span', { class: 'li-check' }, x.done ? icon('check') : null),
-      h('span', { class: 'li-text', text: x.t }), grip);
+    const href = L && safeUrl(x.u);
+    const row = L
+      ? h('div', { class: 'li-row link', role: 'button', tabindex: '0', title: 'Dokun: kopyala' },
+          h('span', { class: 'li-ic' }, icon('link')),
+          h('span', { class: 'li-text' }, x.t ? h('b', { text: x.t }) : null, h('small', { class: x.t ? '' : 'solo', text: x.u })),
+          h('button', { class: 'icon-btn li-act', type: 'button', title: 'Kopyala', 'aria-label': 'Kopyala', onclick: () => copy(x.u, 'Bağlantı') }, icon('copy')),
+          href ? h('a', { class: 'icon-btn li-act', href, target: '_blank', rel: 'noopener noreferrer', title: 'Aç', 'aria-label': 'Bağlantıyı aç' }, icon('external')) : null,
+          grip)
+      : h('div', { class: 'li-row' + (x.done ? ' done' : ''), role: 'checkbox', 'aria-checked': String(!!x.done), tabindex: '0' },
+          h('span', { class: 'li-check' }, x.done ? icon('check') : null),
+          h('span', { class: 'li-text', text: x.t }), grip);
+    const tap = () => L ? copy(x.u, 'Bağlantı') : toggle(x.id);
     const wrap = h('div', { class: 'li-wrap', 'data-id': x.id }, h('span', { class: 'li-del' }, icon('trash')), row);
 
     // dokun / kaydır / basılı tut
     let st = null;
     row.addEventListener('pointerdown', e => {
-      if (e.button || editing || e.target.closest('.li-grip')) return;
+      if (e.button || editing || e.target.closest('.li-grip, .li-act')) return;
       st = { x: e.clientX, y: e.clientY, mode: null, dx: 0 };
       st.lp = setTimeout(() => { if (st && !st.mode) { st.mode = 'edit'; startEdit(row, x); } }, 550);
     });
@@ -1184,13 +1277,13 @@ function openList(id, focus) {
         row.classList.add('back');
         if (e.type === 'pointerup' && s.dx < -row.offsetWidth * 0.35) { row.style.transform = 'translateX(-100%)'; setTimeout(() => removeLi(x.id), 160); }
         else { row.style.transform = ''; setTimeout(() => wrap.classList.remove('sw'), 200); }
-      } else if (!s.mode && e.type === 'pointerup' && !editing) toggle(x.id);
+      } else if (!s.mode && e.type === 'pointerup' && !editing) tap();
     };
     row.addEventListener('pointerup', end); row.addEventListener('pointercancel', end);
     row.addEventListener('contextmenu', e => { e.preventDefault(); if (st) { st.mode = 'edit'; clearTimeout(st.lp); } startEdit(row, x); });
     row.addEventListener('keydown', e => {
       if (e.target !== row) return;
-      if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggle(x.id); }
+      if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); tap(); }
       else if (e.key === 'F2') startEdit(row, x);
       else if (e.key === 'Delete') removeLi(x.id);
     });
@@ -1236,7 +1329,8 @@ function openList(id, focus) {
     h2.textContent = it.title;
     favBtn.replaceChildren(icon('star', it.fav ? 'star-on' : ''));
     const all = liItems(it), act = all.filter(x => !x.done).sort(byO), done = all.filter(x => x.done).sort(byO);
-    progress.textContent = all.length ? `${done.length}/${all.length} tamamlandı` : '';
+    progress.textContent = !all.length ? '' : L ? `${all.length} bağlantı · dokununca kopyalanır` : `${done.length}/${all.length} tamamlandı`;
+    progress.classList.toggle('plain', L);
     progress.style.setProperty('--p', all.length ? done.length / all.length : 0);
     activeBox.replaceChildren(...act.map(itemRow));
     emptyMsg.classList.toggle('hidden', all.length > 0);
@@ -1250,6 +1344,87 @@ function openList(id, focus) {
   S.listView = paint;
   paint();
   if (focus) input.focus();
+}
+
+/* ===== Gizli alan ekranları ===== */
+/* KeyNest yazısı: uzun basınca (bilgisayarda sağ tık) gizli alan açılır / kapanır. Görünür bir düğme yoktur. */
+function brandEl(status) {
+  let t = null;
+  const hold = () => {
+    t = null;
+    if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(15);
+    S.hkey ? hideHidden() : S.vault.hv ? openHiddenUnlock() : openHiddenSetup(false);
+  };
+  const cancel = () => { clearTimeout(t); t = null; };
+  const name = h('span', { text: APP });
+  const b = h('div', { class: 'brand' }, icon('shield'), name, status);
+  for (const el of [b.firstChild, name]) {
+    el.addEventListener('pointerdown', e => { if (!e.button) { cancel(); t = setTimeout(hold, 800); } });
+    el.addEventListener('pointerup', cancel); el.addEventListener('pointerleave', cancel); el.addEventListener('pointercancel', cancel);
+    el.addEventListener('contextmenu', e => { e.preventDefault(); if (t || e.pointerType !== 'touch') { cancel(); hold(); } });
+  }
+  return b;
+}
+async function hideHidden() {
+  if (!S.hkey) return;
+  await writeChain;
+  S.vault = await serialize(S.vault);
+  Object.assign(S, { hkey: null, hsalt: null }); hcache.clear(); hfail.clear();
+  if (sheetOpen) closeSheet();
+  if (S.filter === 'hid') S.filter = 'all';
+  renderList(); toast('Gizli öğeler gizlendi');
+}
+function toggleHidden(it) {
+  if (!S.hkey) return;
+  if (it.hid) delete it.hid; else it.hid = true;
+  it.updated = Date.now();
+  renderList(); save(); openDetail(it.id);
+  toast(it.hid ? 'Gizli alana taşındı' : 'Gizli alandan çıkarıldı');
+}
+function openHiddenUnlock() {
+  const pw = pwInput('off', { placeholder: 'Gizli parola' }), msg = h('p', { class: 'msg err' });
+  const btn = h('button', { class: 'btn primary block', type: 'submit' }, 'Göster');
+  openSheet(h('form', { onsubmit: async e => {
+    e.preventDefault(); msg.textContent = '';
+    try {
+      await busy(btn, 'Açılıyor…', async () => {
+        const o = parseSealed(S.vault.hv), key = await deriveKey(pw.value, o.salt, o.iter);
+        try { await decryptSealed(S.vault.hv, key); } catch { throw new Error('Parola yanlış.'); }
+        Object.assign(S, { hkey: key, hsalt: o.salt, hiter: o.iter }); hfail.clear();
+        await revealHidden();
+      });
+      closeSheet(); renderList();
+      const n = live().filter(i => i.hid).length;
+      toast(n ? `${n} gizli öğe gösteriliyor` : 'Gizli alan açık (henüz öğe yok)');
+    } catch (err) { msg.textContent = err.message; pw.select(); }
+  } }, sheetHead('Gizli alan'), h('div', { class: 'sheet-body' }, pw, msg, btn)));
+  pw.focus();
+}
+function openHiddenSetup(change) {
+  const p1 = pwInput('new-password'), p2 = pwInput('new-password'), msg = h('p', { class: 'msg err' });
+  const btn = h('button', { class: 'btn primary block', type: 'submit' }, change ? 'Değiştir' : 'Gizli alanı oluştur');
+  openSheet(h('form', { onsubmit: async e => {
+    e.preventDefault(); msg.textContent = '';
+    try {
+      if (p1.value.length < HMIN) throw new Error(`Gizli parola en az ${HMIN} karakter olmalı.`);
+      if (p1.value !== p2.value) throw new Error('Parolalar aynı değil.');
+      await busy(btn, 'Hazırlanıyor…', async () => {
+        const raw = k => crypto.subtle.exportKey('raw', k).then(toB64);
+        if (await raw(await deriveKey(p1.value, S.salt, S.iter)) === await raw(S.key)) throw new Error('Gizli parola ana paroladan farklı olmalı.');
+        await writeChain;
+        const salt = rnd(16), key = await deriveKey(p1.value, salt, ITER);
+        Object.assign(S, { hkey: key, hsalt: salt, hiter: ITER }); hcache.clear();   // gizli kayıtlar yeni parolayla yeniden şifrelenir
+        S.vault.hv = await sealWith(key, salt, ITER, { hv: 1 }); S.vault.hvu = Date.now();
+        await save();
+      });
+      closeSheet(); renderList();
+      toast(change ? 'Gizli parola değiştirildi' : 'Gizli alan açık. Kayıtları detay ekranından taşıyabilirsiniz.');
+    } catch (err) { msg.textContent = err.message; }
+  } }, sheetHead(change ? 'Gizli parolayı değiştir' : 'Gizli alan'), h('div', { class: 'sheet-body' },
+    change ? null : h('p', { class: 'hint', text: 'Seçtiğiniz kayıtlar ikinci bir parolayla ayrıca şifrelenir ve listede görünmez. Göstermek ya da tekrar gizlemek için üstteki KeyNest yazısına uzun basın (bilgisayarda sağ tık).' }),
+    field('Gizli parola', p1), field('Gizli parola (tekrar)', p2),
+    h('p', { class: 'hint', text: 'Bu parola unutulursa gizli kayıtlar kurtarılamaz. Ana paroladan farklı olmalı.' }), msg, btn)));
+  p1.focus();
 }
 
 /* Geri alma düğmeli kısa bildirim */
@@ -1278,7 +1453,7 @@ function genPassword(len = 20) {
 
 function openEdit(it) {
   const isNew = !it.id, T = TYPES[it.type];
-  const title = h('input', { value: it.title || '', placeholder: 'Başlık (ör. ' + { login: 'Gmail', code: 'Kapı şifresi', note: 'Önemli notlar', card: 'Maaş kartı', list: 'Market alışverişi' }[it.type] + ')', maxLength: 200, required: true, autocomplete: 'off' });
+  const title = h('input', { value: it.title || '', placeholder: 'Başlık (ör. ' + { login: 'Gmail', code: 'Kapı şifresi', note: 'Önemli notlar', card: 'Maaş kartı', list: 'Market alışverişi', links: 'Faydalı siteler' }[it.type] + ')', maxLength: 200, required: true, autocomplete: 'off' });
   const inputs = {};
   const rows = T.fields.map(f => {
     let el;
@@ -1305,7 +1480,7 @@ function openEdit(it) {
     for (const fd of T.fields) { const v = fd.multi || fd.secret ? inputs[fd.k].value : inputs[fd.k].value.trim(); if (v) f[fd.k] = v; }
     const now = Date.now();
     let id = it.id;
-    if (isNew) { id = newId(); S.vault.items.push({ id, type: it.type, title: t, f, fav: false, created: now, updated: now, ...(it.type === 'list' ? { li: [] } : {}) }); }
+    if (isNew) { id = newId(); S.vault.items.push({ id, type: it.type, title: t, f, fav: false, created: now, updated: now, ...(LIST_TYPES.includes(it.type) ? { li: [] } : {}) }); }
     else Object.assign(it, { title: t, f, updated: now });
     renderList(); save();
     openDetail(id, isNew); toast('Kaydedildi');
@@ -1333,6 +1508,9 @@ function openSettings() {
       h('p', { class: 'hint', text: 'Dosya şifrelidir; USB, e-posta ya da paylaşım klasörüyle güvenle taşınabilir.' })),
     h('div', { class: 'set-group' }, h('h3', { text: 'Otomatik kilit' }), sel),
     quickSettingsGroup(),
+    S.hkey ? h('div', { class: 'set-group' }, h('h3', { text: 'Gizli alan' }),
+      h('button', { class: 'btn', onclick: () => openHiddenSetup(true) }, icon('key'), 'Gizli parolayı değiştir'),
+      h('button', { class: 'btn', onclick: () => { closeSheet(); hideHidden(); } }, icon('eyeOff'), 'Gizli öğeleri gizle')) : null,
     h('div', { class: 'set-group' }, h('h3', { text: 'Güvenlik' }),
       kv('Şifreleme', `AES-256-GCM · PBKDF2 ${S.iter.toLocaleString('tr-TR')}`),
       kv('Kayıt sayısı', String(live().length)),
@@ -1406,7 +1584,7 @@ function openConnect(dir) {
     onPick: async pick => {
       try {
         const v = pickVault(pick, S.vault, other); v.updated = Date.now();
-        const text = await sealWith(S.key, S.salt, S.iter, v);
+        const text = await sealVault(S.key, S.salt, S.iter, v);
         const sha = await push(text, remote.sha);           // önce GitHub, başarılıysa yerel
         S.vault = v; await idbPut('vault', text); S.textRev++;
         await finish(sha, text);
@@ -1588,7 +1766,7 @@ function openChangePw() {
         }
         const salt = rnd(16), key = await deriveKey(n1.value, salt, ITER);
         S.vault.updated = Date.now();
-        const text = await sealWith(key, salt, ITER, S.vault);
+        const text = await sealVault(key, salt, ITER, S.vault);
         let sha = null;
         if (isGh()) {
           try { sha = await push(text, getSync().sha); }
