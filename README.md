@@ -63,6 +63,15 @@ Ana parolayla girdikten sonra **Ayarlar → Hızlı açılış**'tan o cihaz iç
 - **Parmak izi / yüz tanıma** yalnızca HTTPS'te ve WebAuthn PRF destekleyen cihazlarda görünür: güncel Android Chrome, iOS 18+ Safari, Windows Hello.
 - Desen ve PIN, ana paroladan **zayıftır**: cihazın tarayıcı verisine erişen biri bunları çevrimdışı deneyebilir.
 
+## Klasörler
+Yalnızca düzen içindir: kayıtları gruplar, güvenliğe etkisi yoktur.
+- **Yeni klasör:** ana ekranda **+** → **Klasör**. Klasörler listenin üstünde durur.
+- **Kaydı taşı:** kayıt detayında (listelerde ⋮ menüsünde) **Klasöre taşı** → klasör seç / **Yeni klasör** / **Klasörden çıkar**.
+- Klasörün içindeyken **+** ile eklenen kayıt o klasöre girer. Telefonun geri tuşu klasörden çıkar.
+- Klasör başlığındaki **⋮** ile yeniden adlandırılır ya da silinir; silinen klasördeki kayıtlar ana listeye döner.
+- Arama ve tür filtreleri (Kod, Liste…) tüm klasörlerin içinde de çalışır.
+- Tek seviyedir: klasör içinde klasör olmaz.
+
 ## Listeler (alışveriş / yapılacaklar)
 - **Dokun:** işaretle; işaretlenen öğe *Tamamlananlar* bölümüne iner.
 - **Sola kaydır:** sil (birkaç saniye *Geri al* görünür).

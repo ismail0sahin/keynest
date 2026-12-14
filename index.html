@@ -72,7 +72,11 @@ details{display:flex;flex-direction:column;gap:10px}details summary{cursor:point
 .row-title{font-weight:600;display:flex;align-items:center;gap:6px}.row-title .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row-title .ic{width:14px;height:14px}
 .row-sub{color:var(--muted);font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row-sub:empty{display:none}
 .hid-badge{color:var(--muted)}.brand{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.star-on{color:#f59e0b}.star-on svg{fill:currentColor}
+.star-on{color:#f59e0b}
+.folders:not(:empty){margin-bottom:10px}
+.chev{color:var(--muted);padding-right:8px;display:grid}
+.crumb{display:flex;align-items:center;gap:8px;padding-top:12px}.crumb h2{flex:1;min-width:0;margin:0;font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.crumb .avatar{width:34px;height:34px;border-radius:10px}
+.choice>.ic:last-child{margin-left:auto;color:var(--accent)}.star-on svg{fill:currentColor}
 .empty{text-align:center;color:var(--muted);padding:56px 16px}.empty .ic{width:44px;height:44px;opacity:.5;margin-bottom:8px}
 .fab{position:fixed;right:max(20px,calc(50% - 340px));bottom:calc(22px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:18px;border:0;background:var(--accent);color:#fff;display:grid;place-items:center;box-shadow:0 8px 24px color-mix(in srgb,var(--accent) 45%,transparent);z-index:6}.fab .ic{width:26px;height:26px}
 /* alt panel */
@@ -184,6 +188,9 @@ const ICONS = {
   pin: '<rect x="2" y="7" width="20" height="10" rx="2"/><path d="M7 12h.01M12 12h.01M17 12h.01" stroke-width="3"/>',
   list: '<path d="M10 6h10M10 12h10M10 18h10"/><path d="m3.5 6 1.5 1.5L8 4.5M3.5 12l1.5 1.5L8 10.5M3.5 18l1.5 1.5L8 16.5"/>',
   check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  chevron: '<path d="m9 6 6 6-6 6"/>',
+  back: '<path d="m15 6-6 6 6 6"/>',
   link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
   grip: '<path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" stroke-width="3.2"/>',
   more: '<path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="3.2"/>',
@@ -294,6 +301,8 @@ const fmtDate = ts => new Date(ts).toLocaleString('tr-TR', { dateStyle: 'medium'
 const newId = () => [...rnd(12)].map(b => b.toString(16).padStart(2, '0')).join('');
 const liveOf = v => v.items.filter(i => !i.deleted && !i.enc);
 const live = () => liveOf(S.vault);
+const records = () => live().filter(i => i.type !== 'folder');
+const folderList = () => live().filter(i => i.type === 'folder').sort((a, b) => a.title.localeCompare(b.title, 'tr', { sensitivity: 'base' }));
 const findItem = id => S.vault.items.find(i => i.id === id && !i.deleted && !i.enc);
 const quiet = () => Object.assign(new Error(''), { quiet: true });
 const field = (label, el) => h('label', { class: 'field' }, h('span', { text: label }), el);
@@ -726,7 +735,10 @@ function openSheet(...kids) {
 }
 function closeSheet() { if (sheetOpen) history.back(); }
 function hideSheet() { S.listView = null; sheetOpen = false; overlay.classList.remove('open'); sheet.replaceChildren(); }
-addEventListener('popstate', () => { if (sheetOpen) hideSheet(); });
+addEventListener('popstate', () => {
+  if (sheetOpen) hideSheet();
+  else if (S.folder) { S.folder = null; S.filter = 'all'; renderList(); }
+});
 addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
 const sheetHead = (title, ...actions) => h('div', { class: 'sheet-head' },
   h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Kapat', onclick: closeSheet }, icon('x')),
@@ -985,7 +997,7 @@ function lock(manual) {
 
 /* ===== Ekran: kasa ===== */
 function renderMain() {
-  S.filter = 'all'; S.q = '';
+  S.filter = 'all'; S.q = ''; S.folder = null;
   const dot = h('span', { class: 'sync-dot' }), label = h('span', { text: '' });
   const status = h('button', { class: 'status', type: 'button', onclick: () => isGh() ? syncNow(true) : openSettings() }, dot, label);
   const banner = h('div', { class: 'banner hidden' },
@@ -993,9 +1005,15 @@ function renderMain() {
     h('button', { class: 'btn primary', type: 'button', onclick: openAdopt }, 'Parolayı gir'));
   const chips = h('div', { class: 'chips', role: 'tablist' });
   const list = h('div', { class: 'list' });
+  const folders = h('div', { class: 'list folders' });
   const empty = h('div', { class: 'empty hidden' });
+  const crumbTitle = h('h2', { text: '' });
+  const crumb = h('div', { class: 'crumb hidden' },
+    h('button', { class: 'icon-btn', type: 'button', title: 'Geri', 'aria-label': 'Klasörden çık', onclick: leaveFolder }, icon('back')),
+    h('span', { class: 'avatar', style: '--c:#eab308' }, icon('folder')), crumbTitle,
+    h('button', { class: 'icon-btn', type: 'button', title: 'Klasörü düzenle', 'aria-label': 'Klasörü düzenle', onclick: () => openFolderEdit(findItem(S.folder)) }, icon('more')));
   const hideBtn = h('button', { class: 'icon-btn hidden', title: 'Gizli öğeleri gizle', 'aria-label': 'Gizli öğeleri gizle', onclick: hideHidden }, icon('eyeOff'));
-  S.ui = { dot, label, status, banner, chips, list, empty, hideBtn };
+  S.ui = { dot, label, status, banner, chips, list, folders, empty, hideBtn, crumb, crumbTitle };
   const search = h('input', { type: 'search', placeholder: 'Ara…', autocomplete: 'off', 'aria-label': 'Ara',
     oninput: e => { S.q = e.target.value; renderList(); } });
   mount(h('div', { class: 'main' },
@@ -1006,7 +1024,7 @@ function renderMain() {
         h('button', { class: 'icon-btn', title: 'Kilitle', 'aria-label': 'Kilitle', onclick: () => lock(true) }, icon('lock')))),
     banner,
     h('div', { class: 'searchbar' }, icon('search'), search),
-    chips, list, empty),
+    crumb, chips, folders, list, empty),
     h('button', { class: 'fab', 'aria-label': 'Yeni kayıt', title: 'Yeni kayıt', onclick: openTypePicker }, icon('plus')));
   renderList();
 }
@@ -1017,7 +1035,11 @@ function renderList() {
     S.revealing = true; revealHidden().finally(() => { S.revealing = false; renderList(); });
   }
   S.ui.hideBtn.classList.toggle('hidden', !S.hkey);
-  const items = live();
+  const folders = folderList(), fids = new Set(folders.map(f => f.id));
+  const inFolder = i => fids.has(i.fd) ? i.fd : null;          // silinmiş klasördeki kayıt ana listede görünür
+  if (S.folder && !fids.has(S.folder)) S.folder = null;
+  const folder = S.folder ? findItem(S.folder) : null;
+  const all = records(), items = folder ? all.filter(i => i.fd === folder.id) : all;
   const count = { all: items.length, fav: items.filter(i => i.fav).length, hid: items.filter(i => i.hid).length };
   for (const t in TYPES) count[t] = items.filter(i => i.type === t).length;
   if (S.filter !== 'all' && !count[S.filter]) S.filter = 'all';
@@ -1026,21 +1048,43 @@ function renderList() {
     h('button', { class: 'chip' + (S.filter === k ? ' on' : ''), role: 'tab', 'aria-selected': String(S.filter === k),
       onclick: () => { S.filter = k; renderList(); } }, l, h('small', { text: count[k] }))));
 
-  const q = S.q.trim().toLocaleLowerCase('tr');
-  const shown = items.filter(i =>
-      (S.filter === 'all' || (S.filter === 'fav' ? i.fav : S.filter === 'hid' ? i.hid : i.type === S.filter)) &&
-      (!q || [i.title, i.f.username, i.f.url, i.f.holder, i.f.body, i.f.notes, ...liItems(i).flatMap(x => [x.t, x.u])].some(v => v && v.toLocaleLowerCase('tr').includes(q))))
-    .sort((a, b) => (b.fav - a.fav) || a.title.localeCompare(b.title, 'tr', { sensitivity: 'base' }));
+  // klasör başlığı (içerideyken)
+  S.ui.crumb.classList.toggle('hidden', !folder);
+  if (folder) S.ui.crumbTitle.textContent = folder.title;
 
-  S.ui.list.replaceChildren(...shown.map(rowView));
-  S.ui.empty.classList.toggle('hidden', shown.length > 0);
-  S.ui.empty.replaceChildren(...(items.length
-    ? [icon('search'), h('div', { text: 'Sonuç bulunamadı.' })]
+  const q = S.q.trim().toLocaleLowerCase('tr');
+  const has = v => v && v.toLocaleLowerCase('tr').includes(q);
+  // Ana ekranda "Tümü" seçiliyken: önce klasörler, sonra klasöre konmamış kayıtlar.
+  // Arama ya da tür filtresi açıkken: klasör fark etmeksizin tüm eşleşen kayıtlar.
+  const flat = !!q || S.filter !== 'all';
+  const shown = items.filter(i =>
+      (folder || flat || !inFolder(i)) &&
+      (S.filter === 'all' || (S.filter === 'fav' ? i.fav : S.filter === 'hid' ? i.hid : i.type === S.filter)) &&
+      (!q || [i.title, i.f.username, i.f.url, i.f.holder, i.f.body, i.f.notes, ...liItems(i).flatMap(x => [x.t, x.u])].some(has)))
+    .sort((a, b) => (b.fav - a.fav) || a.title.localeCompare(b.title, 'tr', { sensitivity: 'base' }));
+  const shownFolders = folder || (S.filter !== 'all') ? [] : folders.filter(f => !q || has(f.title));
+
+  S.ui.folders.replaceChildren(...shownFolders.map(f => folderRow(f, all.filter(i => i.fd === f.id).length)));
+  S.ui.list.replaceChildren(...shown.map(it => rowView(it, !folder && flat && inFolder(it) ? findItem(it.fd).title : null)));
+  const nothing = !shown.length && !shownFolders.length;
+  S.ui.empty.classList.toggle('hidden', !nothing);
+  S.ui.empty.replaceChildren(...(q || S.filter !== 'all' ? [icon('search'), h('div', { text: 'Sonuç bulunamadı.' })]
+    : folder ? [icon('folder'), h('div', { text: 'Bu klasör boş.' }), h('div', { text: '+ ile kayıt ekleyin ya da kayıtları "Klasöre taşı" ile buraya alın.' })]
     : [icon('shield'), h('div', { text: 'Kasanız boş.' }), h('div', { text: 'Sağ alttaki + ile ilk kaydınızı ekleyin.' })]));
   S.listView?.();   // açık liste varsa (ör. eşitlemeden sonra) yenile
 }
 
-function rowView(it) {
+function folderRow(f, n) {
+  return h('div', { class: 'row', role: 'button', tabindex: '0', onclick: () => enterFolder(f.id),
+      onkeydown: e => { if (e.key === 'Enter') enterFolder(f.id); } },
+    h('span', { class: 'avatar', style: '--c:#eab308' }, icon('folder')),
+    h('div', { class: 'row-main' },
+      h('div', { class: 'row-title' }, h('span', { class: 't', text: f.title })),
+      h('div', { class: 'row-sub', text: n ? `${n} kayıt` : 'Boş' })),
+    h('span', { class: 'chev' }, icon('chevron')));
+}
+
+function rowView(it, folderName) {
   const T = TYPES[it.type] || TYPES.note;
   const q = T.quick && it.f[T.quick];
   return h('div', { class: 'row', role: 'button', tabindex: '0', onclick: () => openDetail(it.id),
@@ -1048,9 +1092,62 @@ function rowView(it) {
     h('span', { class: 'avatar', style: `--c:${T.color}` }, icon(T.icon)),
     h('div', { class: 'row-main' },
       h('div', { class: 'row-title' }, h('span', { class: 't', text: it.title }), it.hid ? icon('eyeOff', 'hid-badge') : null, it.fav ? icon('star', 'star-on') : null),
-      h('div', { class: 'row-sub', text: T.sub(it) })),
+      h('div', { class: 'row-sub', text: [folderName, T.sub(it)].filter(Boolean).join(' › ') })),
     q ? h('button', { class: 'icon-btn', title: 'Kopyala', 'aria-label': 'Kopyala',
       onclick: e => { e.stopPropagation(); copy(q, T.fields.find(f => f.k === T.quick).l); } }, icon('copy')) : null);
+}
+
+/* ===== Klasörler (yalnızca düzen için; kayıt, bulunduğu klasörün kimliğini fd'de tutar) ===== */
+function enterFolder(id) {
+  S.folder = id; S.filter = 'all';
+  history.pushState({ folder: id }, '');      // telefonun geri tuşu klasörden çıkarır
+  renderList(); scrollTo(0, 0);
+}
+function leaveFolder() { if (S.folder) history.back(); }
+function openFolderEdit(f, after) {
+  const isNew = !f;
+  const name = h('input', { value: f?.title || '', placeholder: 'Klasör adı (ör. Tokenlar)', maxLength: 100, required: true, autocomplete: 'off' });
+  openSheet(h('form', { onsubmit: e => {
+    e.preventDefault();
+    const t = name.value.trim(); if (!t) return name.focus();
+    const now = Date.now();
+    let id = f?.id;
+    if (isNew) { id = newId(); S.vault.items.push({ id, type: 'folder', title: t, f: {}, created: now, updated: now }); }
+    else Object.assign(f, { title: t, updated: now });
+    renderList(); save();
+    if (after) after(id); else closeSheet();
+    toast(isNew ? 'Klasör oluşturuldu' : 'Kaydedildi');
+  } }, sheetHead(isNew ? 'Yeni klasör' : 'Klasörü düzenle'),
+    h('div', { class: 'sheet-body' }, field('Ad', name),
+      isNew ? null : h('button', { class: 'btn danger', type: 'button', onclick: () => {
+        const n = records().filter(i => i.fd === f.id).length;
+        if (!confirm(`"${f.title}" klasörü silinsin mi?` + (n ? `\nİçindeki ${n} kayıt silinmez, ana listeye taşınır.` : ''))) return;
+        const i = S.vault.items.indexOf(f);
+        S.vault.items[i] = { id: f.id, deleted: true, updated: Date.now() };
+        closeSheet(); setTimeout(leaveFolder, 50); renderList(); save(); toast('Klasör silindi');
+      } }, icon('trash'), 'Klasörü sil')),
+    h('div', { class: 'sheet-foot' },
+      h('button', { class: 'btn', type: 'button', onclick: closeSheet }, 'Vazgeç'),
+      h('button', { class: 'btn primary', type: 'submit' }, 'Kaydet'))));
+  name.focus();
+}
+function moveToFolder(it, fd) {
+  if ((it.fd || null) === (fd || null)) return openDetail(it.id);
+  if (fd) it.fd = fd; else delete it.fd;
+  it.updated = Date.now();
+  renderList(); save(); openDetail(it.id);
+  toast(fd ? `"${findItem(fd).title}" klasörüne taşındı` : 'Klasörden çıkarıldı');
+}
+function openMoveFolder(it) {
+  const folders = folderList();
+  const opt = (ic, title, sel, fn) => h('button', { class: 'choice' + (sel ? ' rec' : ''), type: 'button', onclick: fn },
+    h('span', { class: 'avatar', style: '--c:#eab308' }, icon(ic)), h('div', null, h('b', { text: title })), sel ? icon('check') : null);
+  openSheet(sheetHead('Klasöre taşı'), h('div', { class: 'sheet-body' },
+    folders.length ? null : h('p', { class: 'hint', text: 'Henüz klasör yok. Yeni bir klasör oluşturun.' }),
+    folders.map(f => opt('folder', f.title, it.fd === f.id, () => moveToFolder(it, f.id))),
+    opt('plus', 'Yeni klasör', false, () => openFolderEdit(null, id => moveToFolder(it, id))),
+    findItem(it.fd)?.type === 'folder' ? h('button', { class: 'btn', type: 'button', onclick: () => moveToFolder(it, null) }, icon('logout'), 'Klasörden çıkar') : null,
+    h('button', { class: 'btn', type: 'button', onclick: () => openDetail(it.id) }, 'Vazgeç')));
 }
 
 /* ===== Kayıt detayı ===== */
@@ -1095,6 +1192,7 @@ function openDetail(id, focus) {
     h('div', { class: 'sheet-body' },
       fields.length ? fields : h('p', { class: 'meta', text: 'Bu kayıtta bilgi yok.' }),
       h('p', { class: 'meta', text: `${T.label} · Son değişiklik: ${fmtDate(it.updated)}` }),
+      h('button', { class: 'btn', onclick: () => openMoveFolder(it) }, icon('folder'), findItem(it.fd)?.type === 'folder' ? `Klasör: ${findItem(it.fd).title}` : 'Klasöre taşı'),
       S.hkey ? h('button', { class: 'btn', onclick: () => toggleHidden(it) }, icon(it.hid ? 'eye' : 'eyeOff'), it.hid ? 'Gizli alandan çıkar' : 'Gizli alana taşı') : null,
       h('button', { class: 'btn danger', onclick: () => deleteItem(it) }, icon('trash'), 'Sil')));
 }
@@ -1174,12 +1272,13 @@ function openList(id, focus) {
     }),
     mi('plus', 'Kopyasını oluştur', () => {
       const it = cur(), now = Date.now(), nid = newId();
-      S.vault.items.push({ id: nid, type: it.type, title: it.title + ' (kopya)', f: {}, fav: false, created: now, updated: now,
+      S.vault.items.push({ id: nid, type: it.type, title: it.title + ' (kopya)', f: {}, fav: false, created: now, updated: now, ...(it.fd ? { fd: it.fd } : {}),
         li: liItems(it).sort(byO).map((x, i) => L ? { id: newId(), t: x.t, u: x.u, o: i + 1, updated: now }
           : { id: newId(), t: x.t, done: false, o: i + 1, updated: now }) });
       renderList(); save(); openList(nid); toast('Kopya oluşturuldu');
     }),
     mi('edit', 'Yeniden adlandır', () => openEdit(cur())),
+    mi('folder', 'Klasöre taşı', () => openMoveFolder(cur())),
     S.hkey ? mi(cur()?.hid ? 'eye' : 'eyeOff', cur()?.hid ? 'Gizli alandan çıkar' : 'Gizli alana taşı', () => toggleHidden(cur())) : null,
     mi('trash', 'Listeyi sil', () => deleteItem(cur()), 'danger'));
   const menuBtn = h('button', { class: 'icon-btn', title: 'Diğer', 'aria-label': 'Diğer işlemler', 'aria-haspopup': 'menu', onclick: e => {
@@ -1528,9 +1627,12 @@ function undoToast(msg, onUndo) {
 
 /* ===== Yeni kayıt / düzenleme ===== */
 function openTypePicker() {
-  openSheet(sheetHead('Yeni kayıt'), h('div', { class: 'sheet-body' }, h('div', { class: 'type-grid' },
+  const fd = S.folder && findItem(S.folder);
+  openSheet(sheetHead(fd ? `Yeni kayıt · ${fd.title}` : 'Yeni kayıt'), h('div', { class: 'sheet-body' }, h('div', { class: 'type-grid' },
     Object.entries(TYPES).map(([k, T]) => h('button', { class: 'type-tile', onclick: () => openEdit({ type: k, f: {} }) },
-      h('span', { class: 'avatar', style: `--c:${T.color}` }, icon(T.icon)), h('b', { text: T.label }), h('small', { text: T.desc }))))));
+      h('span', { class: 'avatar', style: `--c:${T.color}` }, icon(T.icon)), h('b', { text: T.label }), h('small', { text: T.desc }))),
+    fd ? null : h('button', { class: 'type-tile', onclick: () => openFolderEdit(null) },
+      h('span', { class: 'avatar', style: '--c:#eab308' }, icon('folder')), h('b', { text: 'Klasör' }), h('small', { text: 'Kayıtları gruplamak için' })))));
 }
 
 function genPassword(len = 20) {
@@ -1571,7 +1673,7 @@ function openEdit(it) {
     for (const fd of T.fields) { const v = fd.multi || fd.secret ? inputs[fd.k].value : inputs[fd.k].value.trim(); if (v) f[fd.k] = v; }
     const now = Date.now();
     let id = it.id;
-    if (isNew) { id = newId(); S.vault.items.push({ id, type: it.type, title: t, f, fav: false, created: now, updated: now, ...(LIST_TYPES.includes(it.type) ? { li: [] } : {}) }); }
+    if (isNew) { id = newId(); S.vault.items.push({ id, type: it.type, title: t, f, fav: false, created: now, updated: now, ...(LIST_TYPES.includes(it.type) ? { li: [] } : {}), ...(S.folder ? { fd: S.folder } : {}) }); }
     else Object.assign(it, { title: t, f, updated: now });
     renderList(); save();
     openDetail(id, isNew); toast('Kaydedildi');
@@ -1606,7 +1708,7 @@ function openSettings() {
       h('button', { class: 'btn', onclick: () => { closeSheet(); hideHidden(); } }, icon('eyeOff'), 'Gizli öğeleri gizle')) : null,
     h('div', { class: 'set-group' }, h('h3', { text: 'Güvenlik' }),
       kv('Şifreleme', `AES-256-GCM · PBKDF2 ${S.iter.toLocaleString('tr-TR')}`),
-      kv('Kayıt sayısı', String(live().length)),
+      kv('Kayıt sayısı', String(records().length)),
       h('button', { class: 'btn', onclick: openChangePw }, icon('key'), 'Ana parolayı değiştir'),
       h('button', { class: 'btn danger', onclick: async () => {
         if (!confirmWipe()) return;
